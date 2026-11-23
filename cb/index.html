@@ -88,7 +88,7 @@ html,body{margin:0;height:100%;background:var(--bg2);color:var(--ink);font-famil
 .deck{font-size:11px;opacity:.7;text-align:right;min-width:52px}
 </style></head>
 <body><div id="app">
-  <div class="hero enemy" id="eh"><img class="face" src="" id="ef" alt=""><div><div class="nm">魔王クラゲ</div><div class="hpbar"><i id="ehb"></i></div></div><div class="mana" id="em"></div><div class="hpn" id="ehp"></div></div>
+  <div class="hero enemy" id="eh"><img class="face" src="" id="ef" alt=""><div><div class="nm" id="enm">魔王クラゲ</div><div class="hpbar"><i id="ehb"></i></div></div><div class="mana" id="em"></div><div class="hpn" id="ehp"></div></div>
   <div class="field" id="ef0"></div>
   <div class="mid"></div>
   <div class="field" id="pf0"></div>
@@ -153,14 +153,36 @@ async function attack(side,a,t){ const os=side==="p"?"e":"p"; a.atks++; const el
   if(t==="hero") await hitHero(os,a.atk); else { const ta=t.atk; const p1=damage(os,t,a.atk); const p2=damage(side,a,ta); await Promise.all([p1,p2]); }
   const e2=q(a); if(e2) e2.classList.remove("lunge-up","lunge-dn"); check(); }
 function check(){ if(G.over) return; if(G.e.hp<=0||G.p.hp<=0){ G.over=true; setTimeout(()=>endBox(G.e.hp<=0),500); } }
-function endBox(win){ const o=document.createElement("div"); o.className="ov"; o.innerHTML=`<div class="box"><h2>${win?"🏆 勝利！":"💀 敗北…"}</h2><p style="text-align:center">${win?"魔王クラゲをたおした！":"トトがたおれてしまった…"}<br>${G.n}ターン</p><button class="btn" type="button" id="again">もう一度</button></div>`; $("app").appendChild(o); $("again").onclick=()=>{ o.remove(); start(); }; }
+function endBox(win){ const o=document.createElement("div"); o.className="ov"; o.innerHTML=`<div class="box"><h2>${win?"🏆 勝利！":"💀 敗北…"}</h2><p style="text-align:center">${win?"魔王クラゲをたおした！":"トトがたおれてしまった…"}<br>${G.n}ターン（${LV[lv].ico}${LV[lv].name}）</p><button class="btn" type="button" id="again">もう一度</button><button class="btn lvb" type="button" id="chg" style="margin-top:10px;background:#3a3358;color:#fff;box-shadow:none">難易度を変える</button></div>`; $("app").appendChild(o); $("again").onclick=()=>{ o.remove(); start(); }; $("chg").onclick=()=>{ o.remove(); intro(); }; }
 async function startTurn(side){ const P=G[side]; G.turn=side; G.sel=null; if(side==="p") G.n++; P.maxMana=Math.min(10,P.maxMana+1); P.mana=P.maxMana; P.field.forEach(c=>{ if(c){ c.sleep=false; c.atks=0; } });
   banner(side==="p"?"あなたのターン":"魔王のターン"); await draw(side); render();
   if(side==="p") setTip(G.n===1?"手札の魔物をタップして場に出そう（💎マナを使う）":"場の光っている魔物をタップ → 敵をタップでこうげき");
   else { setTip("魔王が考えている…"); await sleep(900); await cpu(); if(!G.over) startTurn("p"); } }
+const LV={
+  1:{name:"かんたん",ico:"🌱",hp:20,start:3,mana:0,desc:"魔王HP20・のんびり考える"},
+  2:{name:"ふつう",ico:"🔥",hp:25,start:4,mana:0,desc:"魔王HP25・それなりにかしこい"},
+  3:{name:"つよい",ico:"👑",hp:30,start:4,mana:1,desc:"魔王HP30・マナ+1スタート・本気でくる"}};
+let lv=2;
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
 async function cpu(){ const P=G.e;
-  for(let k=0;k<6;k++){ const slot=P.field.indexOf(null); if(slot<0) break; const opts=P.hand.filter(c=>c.cost<=P.mana).sort((a,b)=>b.cost-a.cost); if(!opts.length) break; await play("e",opts[0],slot); await sleep(350); if(G.over) return; }
-  for(const a of P.field){ while(a&&canAtk(a)&&!G.over&&P.field.includes(a)){ const T=targets("p"); let t=T.find(x=>x!=="hero"&&x.cur<=a.atk&&x.atk<a.cur)||T.find(x=>x!=="hero"&&x.kw==="守護")||(T.includes("hero")?"hero":T[0]); await attack("e",a,t); await sleep(380); } }
+  for(let k=0;k<6;k++){ const slot=P.field.indexOf(null); if(slot<0) break; let opts=P.hand.filter(c=>c.cost<=P.mana); if(!opts.length) break;
+    if(lv===1){ if(Math.random()<0.3) break; opts=[rnd(opts)]; }
+    else if(lv===3){ // マナを一番うまく使う組み合わせ＋守護を優先
+      const T=G.p.field.filter(Boolean).reduce((s,c)=>s+c.atk,0);
+      opts.sort((a,b)=>(b.cost+(b.kw==="守護"&&T>=4?1.5:0)+(b.kw==="雷撃"?.5:0))-(a.cost+(a.kw==="守護"&&T>=4?1.5:0)+(a.kw==="雷撃"?.5:0))); }
+    else opts.sort((a,b)=>b.cost-a.cost);
+    await play("e",opts[0],slot); await sleep(350); if(G.over) return; }
+  for(const a of P.field){ while(a&&canAtk(a)&&!G.over&&P.field.includes(a)){ const T=targets("p"), M=T.filter(x=>x!=="hero"); let t;
+    if(lv===1){ t=Math.random()<0.6&&T.includes("hero")?"hero":rnd(T); }
+    else if(lv===2){ t=M.find(x=>x.cur<=a.atk&&x.atk<a.cur)||M.find(x=>x.kw==="守護")||(T.includes("hero")?"hero":T[0]); }
+    else { // とどめが刺せるなら顔、それ以外は損しない交換で一番こわい魔物を倒す
+      const atkers=P.field.filter(x=>x&&canAtk(x)), dmgAll=atkers.reduce((s,x)=>s+x.atk*((x.kw==="二回攻撃"?2:1)-x.atks),0);
+      const threat=x=>x.atk*2+x.cur+(x.kw==="二回攻撃"?3:0)+(x.kw==="守護"?1:0);
+      const safe=M.filter(x=>x.cur<=a.atk&&x.atk<a.cur).sort((x,y)=>threat(y)-threat(x));
+      const trade=M.filter(x=>x.cur<=a.atk&&threat(x)>=threat(a)).sort((x,y)=>threat(y)-threat(x));
+      if(T.includes("hero")&&dmgAll>=G.p.hp) t="hero";
+      else t=safe[0]||trade[0]||(T.includes("hero")?(G.p.field.filter(Boolean).reduce((s,c)=>s+c.atk,0)>=P.hp-4&&M.length?M.sort((x,y)=>threat(y)-threat(x))[0]:"hero"):M.sort((x,y)=>x.cur-y.cur)[0]); }
+    await attack("e",a,t); await sleep(380); } }
 }
 document.addEventListener("click",async e=>{ if(G.busy||G.over||G.turn!=="p") return; const cEl=e.target.closest(".card"), hero=e.target.closest("#eh");
   if(cEl&&cEl.dataset.w==="h"){ const c=G.p.hand.find(x=>x.u==cEl.dataset.u); const slot=G.p.field.indexOf(null);
@@ -174,7 +196,9 @@ document.addEventListener("click",async e=>{ if(G.busy||G.over||G.turn!=="p") re
 let zt=null; function zoom(c){ const z=document.createElement("div"); z.className="zoom"; z.innerHTML=`<div style="text-align:center;width:100%">${cardHTML(c,"z")}<div style="margin:14px auto 0;max-width:280px;font-size:13px;line-height:1.6">${c.kw?KWTXT[c.kw]:"とくべつな力はなし"}<br><span style="opacity:.6">タップで閉じる</span></div></div>`; z.querySelector(".card").style.margin="0 auto"; $("app").appendChild(z); z.onclick=()=>z.remove(); }
 $("end").onclick=async()=>{ if(G.turn!=="p"||G.busy) return; G.busy=true; G.sel=null; render(); await startTurn("e"); G.busy=false; render(); };
 async function start(){ uid=1; Object.assign(G,{turn:"p",sel:null,busy:false,over:false,n:0}); for(const s of ["p","e"]) Object.assign(G[s],{hp:25,max:25,mana:0,maxMana:0,deck:deckOf(),hand:[],field:[null,null,null]});
-  await draw("p",3); await draw("e",4); render(); startTurn("p"); }
+  const L=LV[lv]; Object.assign(G.e,{hp:L.hp,max:L.hp,maxMana:L.mana}); $("enm").textContent=`魔王クラゲ ${L.ico}${L.name}`;
+  await draw("p",3); await draw("e",L.start); render(); startTurn("p"); }
 $("pfc").src=(POOL.find(c=>c.n==="トト")||POOL[0]).img; $("ef").src=(POOL.find(c=>c.n==="魔王クラゲ")||POOL[1]).img;
-(function intro(){ const o=document.createElement("div"); o.className="ov"; o.innerHTML=`<div class="box"><h2>🃏 魔物カードバトル</h2><div style="font-size:12px;opacity:.7;margin-bottom:6px">試作版（ふっかー確認用）</div><p>・毎ターン💎マナが1ずつ増える（最大10）<br>・手札の魔物を場に出して（3体まで）、敵の魔物や魔王をこうげき<br>・魔王のHPを0にしたら勝ち！<br>・🛡守護 ⚡速攻 💚回復 🌩雷撃 ⚔⚔二回攻撃 の力をもつ魔物も<br>・カードを長めに見たいときは、こうげきできないカードをタップ</p><button class="btn" type="button" id="go">バトル開始！</button></div>`; $("app").appendChild(o); $("go").onclick=()=>{ o.remove(); start(); }; })();
+function intro(){ const o=document.createElement("div"); o.className="ov"; o.innerHTML=`<div class="box"><h2>🃏 魔物カードバトル</h2><div style="font-size:12px;opacity:.7;margin-bottom:6px">試作版（ふっかー確認用）</div><p>・毎ターン💎マナが1ずつ増える（最大10）<br>・手札の魔物を場に出して（3体まで）、敵の魔物や魔王をこうげき<br>・魔王のHPを0にしたら勝ち！<br>・🛡守護 ⚡速攻 💚回復 🌩雷撃 ⚔⚔二回攻撃 の力をもつ魔物も<br>・カードを長めに見たいときは、こうげきできないカードをタップ</p><div style="font-weight:900;margin:10px 0 6px;text-align:center">難易度をえらんでね</div>${[1,2,3].map(k=>`<button class="btn" type="button" data-lv="${k}" style="display:block;width:100%;margin:6px 0;${k===1?"background:linear-gradient(180deg,#b9f6a0,#5fcf6b);box-shadow:0 4px 0 #2f7a36":k===3?"background:linear-gradient(180deg,#ff9aa8,#e0435a);color:#fff;box-shadow:0 4px 0 #8a1e2e":""}">${LV[k].ico} ${LV[k].name}<div style="font-size:11px;font-weight:700;opacity:.8">${LV[k].desc}</div></button>`).join("")}</div>`; $("app").appendChild(o); o.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ lv=+b.dataset.lv; o.remove(); start(); }); }
+intro();
 </script></body></html>
