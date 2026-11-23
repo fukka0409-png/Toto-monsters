@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>トトの魔物カードバトル（試作）</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#1b1430;--bg2:#0d0a18;--gold:#ffd27a;--ink:#fff;--r-C:#9aa6b2;--r-B:#5fb7ff;--r-A:#b07bff;--r-S:#ffb547;--r-Z:#ff4d6d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg2);color:var(--ink);font-family:"M PLUS Rounded 1c",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{position:relative;height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;
+  background:radial-gradient(120% 60% at 50% 0%,#3a2560 0%,transparent 60%),radial-gradient(120% 60% at 50% 100%,#1e3d55 0%,transparent 60%),linear-gradient(var(--bg1),var(--bg2));
+  padding:calc(env(safe-area-inset-top,0px) + 8px) 10px calc(env(safe-area-inset-bottom,0px) + 8px)}
+#app::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.25;background-image:radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 70% 60%,#fff 0 1px,transparent 2px),radial-gradient(circle at 40% 80%,#fff 0 1px,transparent 2px);background-size:180px 160px}
+.hero{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:16px;background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.08);position:relative}
+.hero .face{width:52px;height:52px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);background:#000;box-shadow:0 0 12px rgba(255,210,122,.4)}
+.hero.enemy .face{border-color:#ff5d73;box-shadow:0 0 12px rgba(255,80,110,.5)}
+.hero .nm{font-weight:900;font-size:14px}
+.hero .hpbar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px;width:140px}
+.hero .hpbar i{display:block;height:100%;background:linear-gradient(90deg,#ff5d73,#ffb547);transition:width .35s}
+.hero .hpn{font-weight:900;font-size:20px;margin-left:auto;min-width:54px;text-align:right}
+.hero .hpn small{font-size:11px;opacity:.6}
+.hero.target{outline:3px dashed #ff5d73;outline-offset:2px;animation:pulse 1s infinite}
+.mana{display:flex;gap:3px;flex-wrap:wrap;max-width:120px;justify-content:flex-end}
+.mana b{width:11px;height:11px;border-radius:3px;transform:rotate(45deg);background:#24324a;border:1px solid #3d5a80}
+.mana b.on{background:radial-gradient(circle at 30% 30%,#bff3ff,#2ea8ff);border-color:#9fe3ff;box-shadow:0 0 6px #2ea8ff}
+.field{flex:1;display:flex;justify-content:center;align-items:center;gap:8px;min-height:0;position:relative}
+.mid{height:2px;margin:2px 20px;background:linear-gradient(90deg,transparent,rgba(255,210,122,.5),transparent)}
+.slot{width:31%;max-width:150px;aspect-ratio:3/4.1;border-radius:14px;border:2px dashed rgba(255,255,255,.09);position:relative}
+.card{position:absolute;inset:0;border-radius:14px;padding:4px;background:linear-gradient(160deg,var(--rc),#1a1426 70%);box-shadow:0 6px 14px rgba(0,0,0,.45);transition:transform .18s,box-shadow .18s,filter .3s;overflow:visible}
+.card .art{position:absolute;inset:4px 4px 27% 4px;border-radius:10px;overflow:hidden;background:#0c0916}
+.card .art img{width:100%;height:100%;object-fit:cover}
+.card .nm{position:absolute;left:18%;right:18%;bottom:7%;height:16%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;text-align:center;line-height:1.15;overflow:hidden;word-break:break-all}
+.card .kw{position:absolute;left:50%;transform:translateX(-50%);top:calc(73% - 11px);font-size:9.5px;color:#2a1405;font-weight:900;line-height:1;padding:3px 7px;border-radius:999px;background:linear-gradient(180deg,#fff1c9,#ffc65a);white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.card .cost{position:absolute;left:-6px;top:-6px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#bff3ff,#1677d9);border:2px solid #fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px;text-shadow:0 1px 2px #000}
+.card .atk,.card .hp{position:absolute;bottom:-6px;width:28px;height:28px;border-radius:50%;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid #fff;text-shadow:0 1px 2px #000}
+.card .atk{left:-5px;background:radial-gradient(circle at 30% 30%,#ffe08a,#e08a12)}
+.card .hp{right:-5px;background:radial-gradient(circle at 30% 30%,#ff9aa8,#d4203f)}
+.card .hp.hurt{color:#ffd0d6}
+.card .rk{position:absolute;right:6px;top:6px;font-size:10px;font-weight:900;padding:1px 6px;border-radius:8px;background:rgba(0,0,0,.6);color:var(--rc)}
+.card.taunt{box-shadow:0 0 0 3px #c9d6e3,0 6px 14px rgba(0,0,0,.45)}
+
+.card.ready{box-shadow:0 0 0 3px #7dff9a,0 0 18px rgba(125,255,154,.55)}
+.card.sel{transform:translateY(-10px) scale(1.05);box-shadow:0 0 0 3px #fff,0 0 24px #fff}
+.card.target{animation:pulse 1s infinite;box-shadow:0 0 0 3px #ff5d73,0 0 18px rgba(255,93,115,.7)}
+.card.sleep{filter:saturate(.75) brightness(.9)}
+.card.sleep::before{content:"💤";position:absolute;right:4px;bottom:34%;font-size:14px;z-index:2}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.hand{flex:none;display:flex;justify-content:center;align-items:flex-end;padding:18px 0 20px;position:relative}
+.hand .card{position:relative;inset:auto;width:23%;max-width:108px;aspect-ratio:3/4.1;margin:0 -2.5%;transform-origin:50% 120%}
+.hand .card.can{box-shadow:0 0 0 2px #7dd8ff,0 0 14px rgba(46,168,255,.6)}
+.hand .card.no{filter:grayscale(.55) brightness(.75)}
+.hand .card.pick{transform:translateY(-24px) scale(1.12)!important;z-index:5}
+.bar{display:flex;align-items:center;gap:8px;padding:4px 2px}
+.btn{font:inherit;font-weight:900;border:0;border-radius:999px;padding:10px 18px;color:#2a1405;background:linear-gradient(180deg,#ffe08a,#ff9a3c);box-shadow:0 4px 0 #a5520f,0 6px 16px rgba(255,140,40,.35);font-size:15px}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #a5520f}
+.btn:disabled{filter:grayscale(1);opacity:.5}
+.btn.g{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
+.tip{flex:1;font-size:12px;opacity:.85;line-height:1.35}
+.dmg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-weight:900;font-size:28px;color:#fff;text-shadow:0 0 4px #d4203f,0 3px 0 #7a0f22;pointer-events:none;z-index:20;animation:dmg .9s ease-out forwards}
+.dmg.heal{text-shadow:0 0 4px #1fae5b,0 3px 0 #0b5e2e}
+@keyframes dmg{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
+.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.die{animation:die .55s forwards}
+@keyframes die{0%{filter:brightness(2)}100%{transform:scale(.6) rotate(-8deg);opacity:0;filter:brightness(3) blur(3px)}}
+.spawn{animation:spawn .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes spawn{0%{transform:translateY(40px) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+.spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:30;background:#fff;box-shadow:0 0 8px #ffd27a}
+.banner{position:absolute;left:0;right:0;top:44%;text-align:center;font-weight:900;font-size:30px;letter-spacing:2px;pointer-events:none;z-index:40;color:#fff;text-shadow:0 3px 0 #5b2a00,0 0 20px rgba(255,170,60,.9);opacity:0}
+.banner.go{animation:ban 1.3s ease forwards}
+@keyframes ban{0%{opacity:0;transform:scale(1.6)}20%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(.9)}}
+.flash{position:absolute;inset:0;pointer-events:none;z-index:35;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,80,110,.4) 40%,transparent 70%);opacity:0}
+.flash.go{animation:fl .6s ease-out}
+@keyframes fl{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.ov{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(5,3,12,.7);padding:20px}
+.box{background:linear-gradient(180deg,#2b1f45,#16102a);border:3px solid var(--gold);border-radius:22px;padding:20px 18px;text-align:center;max-width:360px;width:100%;box-shadow:0 0 30px rgba(255,210,122,.3)}
+.box h2{margin:0 0 6px;font-size:26px}
+.box p{font-size:13px;line-height:1.6;opacity:.9;margin:6px 0 14px;text-align:left}
+.zoom{position:absolute;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
+.zoom .card{position:relative;inset:auto;width:58%;max-width:240px;aspect-ratio:3/4.1}
+.zoom .card .nm{font-size:15px}
+.zoom .card .kw{font-size:13px}
+.lunge-up{animation:lu .32s ease}
+@keyframes lu{50%{transform:translateY(-38%) scale(1.08)}}
+.lunge-dn{animation:ld .32s ease}
+@keyframes ld{50%{transform:translateY(38%) scale(1.08)}}
+.deck{font-size:11px;opacity:.7;text-align:right;min-width:52px}
+</style></head>
+<body><div id="app">
+  <div class="hero enemy" id="eh"><img class="face" src="" id="ef" alt=""><div><div class="nm">魔王クラゲ</div><div class="hpbar"><i id="ehb"></i></div></div><div class="mana" id="em"></div><div class="hpn" id="ehp"></div></div>
+  <div class="field" id="ef0"></div>
+  <div class="mid"></div>
+  <div class="field" id="pf0"></div>
+  <div class="hero" id="ph"><img class="face" src="" id="pfc" alt=""><div><div class="nm">トト（あなた）</div><div class="hpbar"><i id="phb"></i></div></div><div class="mana" id="pm"></div><div class="hpn" id="php"></div></div>
+  <div class="bar"><div class="tip" id="tip"></div><div class="deck" id="dk"></div><button class="btn" id="end" type="button">ターン終了</button></div>
+  <div class="hand" id="hand"></div>
+  <div class="banner" id="ban"></div><div class="flash" id="fl"></div>
+</div>
+<script>
+"use strict";
+const CARDS=[{"id": 1, "n": "トト", "r": "A", "img": "../im/f7e7b81499f9.png"}, {"id": 2, "n": "受験トト", "r": "A", "img": "../im/7d54d8087a9b.png"}, {"id": 3, "n": "きゅうりペンギン", "r": "B", "img": "../im/5be8ab39b1fe.png"}, {"id": 4, "n": "魔術師ウルフールーパー", "r": "B", "img": "../im/e396ba48e7e2.png"}, {"id": 5, "n": "究極魔術なウルフールーパー", "r": "A", "img": "../im/129b83cbcbcb.png"}, {"id": 6, "n": "勇者アヒル", "r": "A", "img": "../im/97ec7670c918.jpg"}, {"id": 7, "n": "戦士トト", "r": "A", "img": "../im/bef3cb1b6e2e.png"}, {"id": 8, "n": "ハム", "r": "C", "img": "../im/cb689f29574d.png"}, {"id": 9, "n": "ケイト遊びネッコ", "r": "C", "img": "../im/57096d546b66.png"}, {"id": 10, "n": "ドットスライム", "r": "C", "img": "../im/fec2b4e820b2.png"}, {"id": 11, "n": "つぼみモンスター", "r": "C", "img": "../im/83c0739d0307.png"}, {"id": 12, "n": "ミドリコドラ", "r": "A", "img": "../im/567644561225.png"}, {"id": 13, "n": "ピンククラゲトト", "r": "A", "img": "../im/100953813128.png"}, {"id": 14, "n": "カボチャ馬車トト", "r": "A", "img": "../im/4675b0c202a9.png"}, {"id": 15, "n": "火ヨコ", "r": "C", "img": "../im/5c67b5f64a16.png"}, {"id": 16, "n": "プラズマヒヨコ", "r": "C", "img": "../im/5be2f423da58.png"}, {"id": 17, "n": "やあトト", "r": "C", "img": "../im/612362c0cbd4.png"}, {"id": 18, "n": "スライム", "r": "C", "img": "../im/afe0509d3448.png"}, {"id": 19, "n": "ハエトリモンスター", "r": "C", "img": "../im/0b104b36fa36.png"}, {"id": 20, "n": "ツボミモンスター", "r": "C", "img": "../im/f4e427758d36.png"}, {"id": 21, "n": "節分ハリネズミ", "r": "C", "img": "../im/7ecd466040f3.png"}, {"id": 22, "n": "キノコ", "r": "C", "img": "../im/2fe8e24316e1.png"}, {"id": 23, "n": "イノシシブタ戦士", "r": "C", "img": "../im/837d2085772e.png"}, {"id": 24, "n": "石階段スライム", "r": "C", "img": "../im/250b9dd2d621.png"}, {"id": 25, "n": "一筆イッヌ", "r": "C", "img": "../im/b05cb2ec4704.png"}, {"id": 26, "n": "狩・リリス", "r": "C", "img": "../im/5d9ceb3c7f67.png"}, {"id": 27, "n": "前にならえハム", "r": "C", "img": "../im/0536a24689e7.png"}, {"id": 28, "n": "戦士ハム、ジンベイザメとともに", "r": "C", "img": "../im/b34eff18a82a.png"}, {"id": 29, "n": "ガチャポンハムとキラキラ", "r": "C", "img": "../im/b9ea934fa5c0.png"}, {"id": 30, "n": "カッコイイハム", "r": "C", "img": "../im/0bbf6aa09318.png"}, {"id": 31, "n": "20%ハム", "r": "C", "img": "../im/a4edc7a4df3c.png"}, {"id": 32, "n": "漢字乙ハム", "r": "C", "img": "../im/0b664c2d9ce0.png"}, {"id": 33, "n": "幸せを君に届けるリス", "r": "C", "img": "../im/5ec11ecce2fd.png"}, {"id": 34, "n": "犬墨・横侍", "r": "C", "img": "../im/0403894e0097.png"}, {"id": 35, "n": "ハンギョ男", "r": "A", "img": "../im/a05e28801193.png"}, {"id": 36, "n": "太陽ドラゴン", "r": "A", "img": "../im/3278e12728b9.png"}, {"id": 37, "n": "レッドドラゴン", "r": "A", "img": "../im/abaf6307b9fa.png"}, {"id": 38, "n": "魔術師ネコとトト", "r": "A", "img": "../im/94a6396a48b1.png"}, {"id": 39, "n": "呂近", "r": "A", "img": "../im/d2507a35555b.png"}, {"id": 40, "n": "リーフドラゴン", "r": "A", "img": "../im/42d670456f14.png"}, {"id": 41, "n": "シャチ", "r": "A", "img": "../im/b0f1eb255c30.png"}, {"id": 42, "n": "古代のドラゴン", "r": "A", "img": "../im/816fe89eb5f9.png"}, {"id": 43, "n": "ローズドラゴン", "r": "A", "img": "../im/e7edffd51ad7.png"}, {"id": 44, "n": "リボンドラゴントト", "r": "A", "img": "../im/a97d37800bd0.png"}, {"id": 45, "n": "赤ドラゴン", "r": "A", "img": "../im/b54ebee1b905.png"}, {"id": 46, "n": "究極のレッドドラゴン", "r": "S", "img": "../im/df174f886ff4.png"}, {"id": 47, "n": "夕焼けドラゴン", "r": "S", "img": "../im/47304de721c8.jpg"}, {"id": 48, "n": "天使とドラゴン", "r": "S", "img": "../im/7b47a57b4594.jpg"}, {"id": 49, "n": "ドットトト", "r": "S", "img": "../im/57f6b32f91f9.png"}, {"id": 50, "n": "art.トト", "r": "S", "img": "../im/555eb1c9a9b8.jpg"}, {"id": 51, "n": "金を握る龍", "r": "S", "img": "../im/bcf3df95f36b.jpg"}, {"id": 52, "n": "混沌の龍", "r": "S", "img": "../im/ace8e1be4c6c.jpg"}, {"id": 53, "n": "トトとドラゴン", "r": "S", "img": "../im/0d5a6d552738.jpg"}, {"id": 54, "n": "黒竜", "r": "S", "img": "../im/00342f8d0195.png"}, {"id": 55, "n": "狐火", "r": "S", "img": "../im/cd5fb4fae5a6.jpg"}, {"id": 56, "n": "始まりの龍", "r": "Z", "img": "../im/cb421371bf9e.jpg"}, {"id": 57, "n": "ハチミツスライム", "r": "C", "img": "../im/3ccd0cfae078.png"}, {"id": 58, "n": "ピンクスライム", "r": "C", "img": "../im/903af5794bf6.png"}, {"id": 59, "n": "レッドスライム", "r": "C", "img": "../im/d4c0a3b0519e.png"}, {"id": 60, "n": "リーフスライム", "r": "C", "img": "../im/5ed01fb852ea.png"}, {"id": 61, "n": "ゾンビスライム", "r": "C", "img": "../im/f2388e69c585.png"}, {"id": 62, "n": "ネコスライム", "r": "C", "img": "../im/af1d6e03f05e.png"}, {"id": 63, "n": "羽スライム", "r": "C", "img": "../im/281d2b9c1837.png"}, {"id": 64, "n": "トゲスライム", "r": "C", "img": "../im/92d117410d58.png"}, {"id": 65, "n": "鉱石スライム", "r": "C", "img": "../im/61b7ceef6b59.png"}, {"id": 66, "n": "ゴールデンスライム", "r": "S", "img": "../im/ba3277b85148.png"}, {"id": 67, "n": "闇落ちハム", "r": "A", "img": "../im/f266c7554cb5.png"}, {"id": 68, "n": "ライオンダラケ", "r": "B", "img": "../im/e2f830b3b7f0.png"}, {"id": 69, "n": "ネコダラケ", "r": "B", "img": "../im/869e09ca030b.png"}, {"id": 70, "n": "ネコダラケおじ", "r": "B", "img": "../im/85e3bd103168.png"}, {"id": 71, "n": "ムキムキゴリラ", "r": "B", "img": "../im/87f7e9ae2693.png"}, {"id": 72, "n": "魔法使いウーパールーパー", "r": "B", "img": "../im/542b4eb5992e.png"}, {"id": 73, "n": "歯ム(抜)", "r": "B", "img": "../im/7bba4874b597.png"}, {"id": 74, "n": "クラゲドラゴン", "r": "S", "img": "../im/17ebf3e72c2a.png"}, {"id": 75, "n": "さもっち", "r": "B", "img": "../im/d6de73da2759.png"}, {"id": 76, "n": "将軍ライオン", "r": "S", "img": "../im/055abd563475.png"}, {"id": 77, "n": "ほこり", "r": "Z", "img": "../im/28406b504451.jpg"}, {"id": 78, "n": "ちむた", "r": "Z", "img": "../im/7b7d4f1bc568.jpg"}, {"id": 79, "n": "魔王クラゲ", "r": "S", "img": "../im/791bd0b2ba02.png"}, {"id": 80, "n": "ほこりパーカーを着たちむた", "r": "S", "img": "../im/4ab63e413eb2.png"}, {"id": 81, "n": "ピンクドラゴンパーカートト", "r": "S", "img": "../im/d0c340369f30.png"}, {"id": 82, "n": "音符サーフィントト", "r": "A", "img": "../im/c67769d74ab8.png"}, {"id": 83, "n": "ジャック・オー・ランタントト", "r": "A", "img": "../im/f882528a7fdb.png"}, {"id": 84, "n": "死神トト", "r": "S", "img": "../im/ad8fa20ffd83.png"}, {"id": 85, "n": "トト・ゲーム", "r": "Z", "img": "../im/bcf6da606491.png"}, {"id": 86, "n": "ちむたパーカー・ほこり", "r": "S", "img": "../im/c1b8a08b6e31.png"}, {"id": 88, "n": "始まりキノコ", "r": "C", "img": "../im/34d322afcefe.png"}, {"id": 89, "n": "慣れてきたキノコ", "r": "B", "img": "../im/1351b16e64a5.png"}, {"id": 90, "n": "上級魔法使いキノコ", "r": "A", "img": "../im/482065a6deb5.png"}, {"id": 91, "n": "称えられ続ける魔法使いキノコ", "r": "S", "img": "../im/195547510c89.png"}, {"id": 92, "n": "1部の界隈から称えられ続ける邪悪なキノコ", "r": "Z", "img": "../im/c982b107639e.png"}, {"id": 94, "n": "メロメロバブリー", "r": "S", "img": "../im/affe30c186f6.png"}, {"id": 95, "n": "パンヒーロー", "r": "A", "img": "../im/9e1d784a48b9.png"}, {"id": 96, "n": "トリプルスライミー", "r": "B", "img": "../im/5b5fbac6dc8c.png"}, {"id": 97, "n": "たけし", "r": "C", "img": "../im/a302eb03d981.png"}, {"id": 102, "n": "ドットたけし", "r": "B", "img": "../im/88840a1dd567.png"}, {"id": 103, "n": "ゴーレムたけし", "r": "A", "img": "../im/d492c92e2b68.png"}, {"id": 104, "n": "レオたけし", "r": "S", "img": "../im/6dc33ba213a1.png"}, {"id": 107, "n": "勇者ピース", "r": "Z", "img": "../im/b23dc2c34f2f.png"}, {"id": 108, "n": "トトチャッピー", "r": "S", "img": "../im/c8786a402225.png"}, {"id": 109, "n": "トトフードちむた", "r": "Z", "img": "../im/21e4dfcf9bdd.png"}];
+const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const RC={C:"#9aa6b2",B:"#5fb7ff",A:"#b07bff",S:"#ffb547",Z:"#ff4d6d"};
+/* 魔物のランクから強さを決める（idで少しずつちがう） */
+function statOf(c){ const h=(c.id*2654435761>>>0)%997, v=h%3;
+  const base={C:[1,1,2],B:[2,2,3],A:[3,3,4],S:[5,5,6],Z:[7,7,8]}[c.r];
+  let cost=base[0]+(c.r==="C"&&v===2?1:0)+(c.r==="A"&&v===2?1:0), atk=base[1]+(v===0?1:v===1?-1:0), hp=base[2]+(v===1?1:v===0?-1:0);
+  const kwL={C:["","","守護","速攻"],B:["守護","速攻","回復","",],A:["守護","速攻","回復","雷撃"],S:["雷撃","守護","速攻","回復"],Z:["二回攻撃","雷撃","守護"]}[c.r];
+  const kw=kwL[h%kwL.length]; if(kw==="守護") hp+=1; if(kw==="速攻") atk=Math.max(1,atk-1);
+  return {...c,cost,atk:Math.max(1,atk),hp:Math.max(1,hp),kw}; }
+const POOL=CARDS.map(statOf);
+const KWI={"守護":"🛡","速攻":"⚡","回復":"💚","雷撃":"🌩","二回攻撃":"⚔"};
+const KWTXT={"守護":"🛡守護：先にこの魔物をこうげきしないといけない","速攻":"⚡速攻：出したターンにこうげきできる","回復":"💚回復：出したとき自分を3回復","雷撃":"🌩雷撃：出したとき敵の魔物1体に2ダメージ","二回攻撃":"⚔⚔二回攻撃：1ターンに2回こうげき"};
+function deckOf(){ const out=[], pick=r=>POOL.filter(c=>c.r===r); const plan={C:7,B:4,A:5,S:3,Z:1};
+  for(const r in plan){ const p=pick(r); for(let i=0;i<plan[r];i++) out.push({...p[Math.floor(Math.random()*p.length)]}); }
+  return out.sort(()=>Math.random()-.5); }
+let uid=1; const mk=c=>({...c,u:uid++,cur:c.hp,max:c.hp,sleep:c.kw!=="速攻",atks:0});
+const G={p:{hp:25,max:25,mana:0,maxMana:0,deck:[],hand:[],field:[null,null,null]},e:{hp:25,max:25,mana:0,maxMana:0,deck:[],hand:[],field:[null,null,null]},turn:"p",sel:null,busy:false,over:false,n:0};
+function setTip(t){ $("tip").innerHTML=t; }
+function cardHTML(c,where){ const cls=["card"]; if(c.kw==="守護") cls.push("taunt");
+  return `<div class="${cls.join(" ")}" style="--rc:${RC[c.r]}" data-u="${c.u}" data-w="${where}"><div class="art"><img src="${c.img}" alt="" draggable="false"></div><span class="rk">${c.r}</span><div class="nm">${c.n}</div>${c.kw?`<div class="kw">${KWI[c.kw]}${c.kw}</div>`:""}<span class="cost">${c.cost}</span><span class="atk">${c.atk}</span><span class="hp ${c.cur<c.max?"hurt":""}">${c.cur}</span></div>`; }
+function render(){
+  for(const s of ["p","e"]){ const P=G[s];
+    $(s+"hp").innerHTML=`${Math.max(0,P.hp)}<small>/${P.max}</small>`; $(s+"hb").style.width=Math.max(0,P.hp/P.max*100)+"%";
+    $(s+"m").innerHTML=Array.from({length:10},(_,i)=>`<b class="${i<P.mana?"on":""}" style="${i<P.maxMana?"":"opacity:.25"}"></b>`).join("");
+    const F=$(s+"f0"); F.innerHTML=P.field.map((c,i)=>`<div class="slot" data-slot="${i}" data-side="${s}">${c?cardHTML(c,s+"f"):""}</div>`).join(""); }
+  $("hand").innerHTML=G.p.hand.map(c=>cardHTML(c,"h")).join("");
+  const n=G.p.hand.length; [...$("hand").children].forEach((el,i)=>{ const a=(i-(n-1)/2)*6; el.style.transform=`rotate(${a}deg) translateY(${Math.abs(a)*1.2}px)`; const c=G.p.hand[i]; el.classList.add(G.turn==="p"&&c.cost<=G.p.mana&&G.p.field.includes(null)?"can":"no"); });
+  G.p.field.forEach(c=>{ if(!c) return; const el=q(c); if(G.turn==="p"&&canAtk(c)) el.classList.add("ready"); if(c.sleep&&G.turn==="p") el.classList.add("sleep"); if(G.sel===c.u) el.classList.add("sel"); });
+  if(G.sel){ targets().forEach(t=>{ if(t==="hero") $("eh").classList.add("target"); else q(t).classList.add("target"); }); } else $("eh").classList.remove("target");
+  $("dk").textContent=`山札 ${G.p.deck.length}`; $("end").disabled=G.turn!=="p"||G.busy||G.over;
+}
+const q=c=>document.querySelector(`.card[data-u="${c.u||c}"]`);
+const canAtk=c=>c&&!c.sleep&&c.atks<(c.kw==="二回攻撃"?2:1);
+function targets(side="e"){ const F=G[side].field.filter(Boolean), t=F.filter(c=>c.kw==="守護"); return t.length?t:[...F,"hero"]; }
+function pop(el,txt,heal){ if(!el) return; const d=document.createElement("div"); d.className="dmg"+(heal?" heal":""); d.textContent=txt; (el.closest(".slot")||el).appendChild(d); setTimeout(()=>d.remove(),900); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+function sparks(el,col="#ffd27a",n=14){ if(!el) return; const r=el.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+  for(let i=0;i<n;i++){ const s=document.createElement("div"); s.className="spark"; s.style.background=col; s.style.left=cx+"px"; s.style.top=cy+"px"; document.body.appendChild(s); const a=Math.random()*6.283, d=40+Math.random()*70;
+    s.animate([{transform:"translate(-50%,-50%)",opacity:1},{transform:`translate(${Math.cos(a)*d-4}px,${Math.sin(a)*d-4}px) scale(.3)`,opacity:0}],{duration:500+Math.random()*300,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>s.remove(); } }
+function banner(t){ const b=$("ban"); b.textContent=t; b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); }
+function flash(){ const f=$("fl"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); }
+async function draw(side,n=1){ const P=G[side]; for(let i=0;i<n;i++){ if(!P.deck.length){ P.hp-=2; render(); pop($(side+"h"),"-2"); continue; } if(P.hand.length>=7){ P.deck.pop(); continue; } P.hand.push(mk(P.deck.pop())); } }
+async function hitHero(side,d){ G[side].hp-=d; render(); pop($(side+"h"),"-"+d); sparks($(side+"h"),"#ff6b81"); await sleep(250); check(); }
+async function damage(side,c,d){ c.cur-=d; render(); const el=q(c); pop(el,"-"+d); sparks(el); if(c.cur<=0){ await sleep(200); const e2=q(c); if(e2) e2.classList.add("die"); await sleep(520); const P=G[side]; P.field[P.field.indexOf(c)]=null; render(); } }
+async function play(side,c,slot){ const P=G[side]; P.mana-=c.cost; P.hand.splice(P.hand.indexOf(c),1); P.field[slot]=c; render(); const el=q(c); el.classList.add("spawn");
+  if(c.r==="Z"||c.r==="S"){ flash(); banner(c.r==="Z"?`✨ ${c.n} ✨`:c.n); }
+  await sleep(450);
+  if(c.kw==="回復"){ P.hp=Math.min(P.max,P.hp+3); render(); pop($(side+"h"),"+3",true); sparks($(side+"h"),"#7dff9a"); await sleep(300); }
+  if(c.kw==="雷撃"){ const os=side==="p"?"e":"p", F=G[os].field.filter(Boolean); if(F.length){ const t=F.sort((a,b)=>b.atk-a.atk)[0]; sparks(q(t),"#9fe3ff",20); await damage(os,t,2); } else await hitHero(os,2); }
+}
+async function attack(side,a,t){ const os=side==="p"?"e":"p"; a.atks++; const el=q(a); el.classList.add(side==="p"?"lunge-up":"lunge-dn"); await sleep(170);
+  if(t==="hero") await hitHero(os,a.atk); else { const ta=t.atk; const p1=damage(os,t,a.atk); const p2=damage(side,a,ta); await Promise.all([p1,p2]); }
+  const e2=q(a); if(e2) e2.classList.remove("lunge-up","lunge-dn"); check(); }
+function check(){ if(G.over) return; if(G.e.hp<=0||G.p.hp<=0){ G.over=true; setTimeout(()=>endBox(G.e.hp<=0),500); } }
+function endBox(win){ const o=document.createElement("div"); o.className="ov"; o.innerHTML=`<div class="box"><h2>${win?"🏆 勝利！":"💀 敗北…"}</h2><p style="text-align:center">${win?"魔王クラゲをたおした！":"トトがたおれてしまった…"}<br>${G.n}ターン</p><button class="btn" type="button" id="again">もう一度</button></div>`; $("app").appendChild(o); $("again").onclick=()=>{ o.remove(); start(); }; }
+async function startTurn(side){ const P=G[side]; G.turn=side; G.sel=null; if(side==="p") G.n++; P.maxMana=Math.min(10,P.maxMana+1); P.mana=P.maxMana; P.field.forEach(c=>{ if(c){ c.sleep=false; c.atks=0; } });
+  banner(side==="p"?"あなたのターン":"魔王のターン"); await draw(side); render();
+  if(side==="p") setTip(G.n===1?"手札の魔物をタップして場に出そう（💎マナを使う）":"場の光っている魔物をタップ → 敵をタップでこうげき");
+  else { setTip("魔王が考えている…"); await sleep(900); await cpu(); if(!G.over) startTurn("p"); } }
+async function cpu(){ const P=G.e;
+  for(let k=0;k<6;k++){ const slot=P.field.indexOf(null); if(slot<0) break; const opts=P.hand.filter(c=>c.cost<=P.mana).sort((a,b)=>b.cost-a.cost); if(!opts.length) break; await play("e",opts[0],slot); await sleep(350); if(G.over) return; }
+  for(const a of P.field){ while(a&&canAtk(a)&&!G.over&&P.field.includes(a)){ const T=targets("p"); let t=T.find(x=>x!=="hero"&&x.cur<=a.atk&&x.atk<a.cur)||T.find(x=>x!=="hero"&&x.kw==="守護")||(T.includes("hero")?"hero":T[0]); await attack("e",a,t); await sleep(380); } }
+}
+document.addEventListener("click",async e=>{ if(G.busy||G.over||G.turn!=="p") return; const cEl=e.target.closest(".card"), hero=e.target.closest("#eh");
+  if(cEl&&cEl.dataset.w==="h"){ const c=G.p.hand.find(x=>x.u==cEl.dataset.u); const slot=G.p.field.indexOf(null);
+    if(c.cost>G.p.mana){ setTip("💎マナが足りません"); return zoom(c); } if(slot<0){ setTip("場がいっぱいです"); return; }
+    G.busy=true; G.sel=null; await play("p",c,slot); G.busy=false; render(); setTip(c.kw==="速攻"?"⚡速攻！ すぐにこうげきできます":"場の光っている魔物をタップ → 敵をタップでこうげき"); return; }
+  if(cEl&&cEl.dataset.w==="pf"){ const c=G.p.field.find(x=>x&&x.u==cEl.dataset.u); if(!canAtk(c)){ setTip(c.sleep?"💤 出したばかりの魔物は次のターンからこうげき":"もうこうげきしました"); return zoom(c); } G.sel=G.sel===c.u?null:c.u; render(); if(G.sel) setTip("こうげきする相手をタップ（🛡守護がいたら先にそっち）"); return; }
+  if(G.sel&&(hero||(cEl&&cEl.dataset.w==="ef"))){ const a=G.p.field.find(x=>x&&x.u===G.sel), T=targets("e"); const t=hero?"hero":G.e.field.find(x=>x&&x.u==cEl.dataset.u);
+    if(!T.includes(t)){ setTip("🛡守護の魔物を先にこうげきしよう"); return; } G.busy=true; G.sel=null; render(); await attack("p",a,t); G.busy=false; render(); return; }
+  if(cEl&&cEl.dataset.w==="ef"){ const c=G.e.field.find(x=>x&&x.u==cEl.dataset.u); return zoom(c); }
+  if(G.sel){ G.sel=null; render(); } });
+let zt=null; function zoom(c){ const z=document.createElement("div"); z.className="zoom"; z.innerHTML=`<div style="text-align:center;width:100%">${cardHTML(c,"z")}<div style="margin:14px auto 0;max-width:280px;font-size:13px;line-height:1.6">${c.kw?KWTXT[c.kw]:"とくべつな力はなし"}<br><span style="opacity:.6">タップで閉じる</span></div></div>`; z.querySelector(".card").style.margin="0 auto"; $("app").appendChild(z); z.onclick=()=>z.remove(); }
+$("end").onclick=async()=>{ if(G.turn!=="p"||G.busy) return; G.busy=true; G.sel=null; render(); await startTurn("e"); G.busy=false; render(); };
+async function start(){ uid=1; Object.assign(G,{turn:"p",sel:null,busy:false,over:false,n:0}); for(const s of ["p","e"]) Object.assign(G[s],{hp:25,max:25,mana:0,maxMana:0,deck:deckOf(),hand:[],field:[null,null,null]});
+  await draw("p",3); await draw("e",4); render(); startTurn("p"); }
+$("pfc").src=(POOL.find(c=>c.n==="トト")||POOL[0]).img; $("ef").src=(POOL.find(c=>c.n==="魔王クラゲ")||POOL[1]).img;
+(function intro(){ const o=document.createElement("div"); o.className="ov"; o.innerHTML=`<div class="box"><h2>🃏 魔物カードバトル</h2><div style="font-size:12px;opacity:.7;margin-bottom:6px">試作版（ふっかー確認用）</div><p>・毎ターン💎マナが1ずつ増える（最大10）<br>・手札の魔物を場に出して（3体まで）、敵の魔物や魔王をこうげき<br>・魔王のHPを0にしたら勝ち！<br>・🛡守護 ⚡速攻 💚回復 🌩雷撃 ⚔⚔二回攻撃 の力をもつ魔物も<br>・カードを長めに見たいときは、こうげきできないカードをタップ</p><button class="btn" type="button" id="go">バトル開始！</button></div>`; $("app").appendChild(o); $("go").onclick=()=>{ o.remove(); start(); }; })();
+</script></body></html>
