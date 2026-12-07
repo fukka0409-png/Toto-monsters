@@ -3127,6 +3127,7 @@ const I18N_EN = {
 "青龍": "Azure Dragon",
 "アメジストドラゴン": "Amethyst Dragon",
 "トラドラゴン": "Tiger Dragon",
+"クリスマスレッドドラゴン": "Christmas Red Dragon",
 "メロメロバブリー": "Lovestruck Bubbly",
 "パンヒーロー": "Bread Hero",
 "トリプルスライミー": "Triple Slimey",
@@ -3347,6 +3348,7 @@ const MONSTERS = [
   { id: 117, name: "青龍", rank: "L", exp: 10000, gift: 1, added: "2026-11-02", img: "im/5079203b14f2.png" },
   { id: 118, name: "アメジストドラゴン", rank: "L", exp: 10000, gift: 1, added: "2026-11-03", img: "im/bc873a3e0a8e.png" },
   { id: 119, name: "トラドラゴン", rank: "L", exp: 10000, gift: 1, added: "2026-11-03", img: "im/bd368eea290d.png" },
+  { id: 120, name: "クリスマスレッドドラゴン", rank: "L", exp: 10000, gift: 1, added: "2026-12-07", img: "im/96da258fcd08.png" },   // 配布限定：第19回ランク戦の1位だけ
 ];
 const DEX_MONS = MONSTERS.filter(m=>m.rank!=="L"&&!m.gift);   // 図鑑・コンプ率の対象（限定ランクは入れない：持っている人の図鑑にだけ別に載る）
 const START_MONSTER = 1; // 最初から全員が持っている魔物
@@ -6720,8 +6722,8 @@ function rank18Box(){ const ss=seasonNow(); if(!isGapSS(ss)) return ""; const wa
   const pz18=ss===18;
   return `<div class="season-box" style="border-color:#ffcf4a;display:block"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><small>${wait?`⏳ 第${ss}回ランク戦スタートまで`:`🏁 第${ss}回ランク戦 開催中！`}</small>${wait?`<b id="r18Cd">${fmtDays(curStart()-gnow())}</b>`:""}</div>
     <div class="note" style="display:block;margin:6px 0 0;line-height:1.7">${wait?`${RANK_GAPS[ss]}日後に第${ss}回ランク戦があります！<br>`:""}${!pz18?`景品は以下の通り<br>🥇1位 <b>500,000コイン</b>＋覚醒の石50個＋50モコ<br>🥈2位 <b>250,000コイン</b>＋覚醒の石40個＋25モコ<br>🥉3位 <b>100,000コイン</b>＋覚醒の石30個＋10モコ<br>4〜10位 10,000コイン＋覚醒の石2個</div></div>`:""}${pz18?`景品は以下の通り<br>🥇1位 <b>グッズチケット10枚</b><br><span style="font-size:12px">＋500,000コイン＋覚醒の石50個＋50モコ</span><br>🥈2位 <b>グッズチケット5枚</b><br><span style="font-size:12px">＋250,000コイン＋覚醒の石40個＋25モコ</span><br>🥉3位 <b>グッズチケット2枚</b><br><span style="font-size:12px">＋100,000コイン＋覚醒の石30個＋10モコ</span><br>🎁 1〜3位には限定キャラ「<b>トラドラゴン</b>」も！</div></div>`:""}`; }
-function limPromoHtml(){ const ss=seasonNow(), id=SEASON_LIMITED[ss], m=id&&mon(id); if(!m) return ""; const L=LANG==="en";
-  return `<div style="display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px 14px;border:3px solid #b26bff;border-radius:18px;background:linear-gradient(135deg,rgba(178,107,255,.28),rgba(255,140,40,.18));box-shadow:0 0 16px rgba(178,107,255,.45)"><img src="${cardURL(m.id,0)}" alt="${esc(m.name)}" style="width:96px;height:96px;flex:none;border-radius:12px"><div style="min-width:0"><div style="font-weight:900;font-size:15px;line-height:1.4">🎁 ${L?`Top 3 of Ranked Match #${ss} get a limited character!`:`第${ss}回ランク戦の1〜3位に限定キャラをプレゼント！`}</div><div style="margin:6px 0 0"><span class="rk rk-L">${L?"Limited":"限定"}</span> <b translate="no">「${esc(m.name)}」</b></div><div style="font-size:12px;opacity:.8;margin:4px 0 0">${L?"Finish in the top 3 when the ranked match ends to get it.":"ランク戦が終わったときに3位以内に入るともらえます"}</div></div></div>`; }
+function limPromoHtml(){ const ss=seasonNow(), id=SEASON_LIMITED[ss], m=id&&mon(id); if(!m) return ""; const L=LANG==="en", tp=limTop(ss);
+  return `<div style="display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px 14px;border:3px solid #b26bff;border-radius:18px;background:linear-gradient(135deg,rgba(178,107,255,.28),rgba(255,140,40,.18));box-shadow:0 0 16px rgba(178,107,255,.45)"><img src="${cardURL(m.id,0)}" alt="${esc(m.name)}" style="width:96px;height:96px;flex:none;border-radius:12px"><div style="min-width:0"><div style="font-weight:900;font-size:15px;line-height:1.4">🎁 ${tp===1?(L?`The winner of Ranked Match #${ss} gets a limited character!`:`第${ss}回ランク戦の1位だけに限定キャラをプレゼント！`):(L?`Top 3 of Ranked Match #${ss} get a limited character!`:`第${ss}回ランク戦の1〜3位に限定キャラをプレゼント！`)}</div><div style="margin:6px 0 0"><span class="rk rk-L">${L?"Limited":"限定"}</span> <b translate="no">「${esc(m.name)}」</b></div><div style="font-size:12px;opacity:.8;margin:4px 0 0">${tp===1?(L?"Finish 1st when the ranked match ends to get it.":"ランク戦が終わったときに1位の冒険者だけがもらえます"):(L?"Finish in the top 3 when the ranked match ends to get it.":"ランク戦が終わったときに3位以内に入るともらえます")}</div></div></div>`; }
 function pastTopHtml(){ if(!DB) return "";   /* 2026-10-31：みんなが見られる */ if(!PAST_TOP||PAST_TOP[0]&&PAST_TOP[0].ss!==seasonNow()-1) pastTopLoad(); if(!PAST_TOP||!PAST_TOP.length) return `<div class="note" style="margin:8px 0">🏆 ${LANG==="en"?"Loading past results…":"過去のランク戦を読み込み中…"}</div>`;
   const md=["🥇","🥈","🥉"], L=LANG==="en";
   return `<details ${window.PAST_OPEN?"open":""} ontoggle="window.PAST_OPEN=this.open" style="display:block;margin:12px 0;padding:12px 14px;border:3px solid var(--gold,#e0a84b);border-radius:18px;background:rgba(0,0,0,.18)"><summary style="font-weight:900;cursor:pointer">🏆 ${L?"Past ranked matches — Top 3":"過去のランク戦 1〜3位"}</summary>${PAST_TOP.map(x=>`<div style="margin:10px 0 0"><div style="font-size:13px;opacity:.75;margin:0 0 2px">${L?`Ranked Match #${x.ss}`:`第${x.ss}回`}</div>${x.top==null?`<div style="font-size:13px">${L?"Loading…":"読み込み中…"}</div>`:!x.top.length?`<div style="font-size:13px">${L?"No record":"記録がありません"}</div>`:x.top.map(t=>`<div style="display:flex;align-items:center;gap:8px;margin:3px 0;font-size:15px"><span style="flex:none">${md[t.r-1]||t.r}</span><span translate="no" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700">${esc(t.name)}${t.tie?`<small style="font-weight:400;opacity:.75">（${L?"tied":"同率"}）</small>`:""}</span><span style="flex:none;min-width:86px;text-align:right">${t.fx?``:`<span style="font-size:12px;opacity:.75">Lv </span><span style="font-weight:900">${t.lv}</span>`}</span></div>`).join("")}</div>`).join("")}</details>`; }
@@ -7228,7 +7230,9 @@ const rankFixed = (s,p) => { try{ const t=RANK_FIX[s]; if(!t) return false; cons
 // 決めた順位の冒険者をのぞいて数えた順位を、その人たちの席をよけてずらす（例：3位・4位が決まっていたら、3位→5位）
 const rankShift = (s,r) => { const t=RANK_FIX[s]; if(!t||!r) return r; Object.values(t).sort((a,b)=>a-b).forEach(v=>{ if(v<=r) r++; }); return r; };
 const rankFixFor = s => { try{ const t=RANK_FIX[s]; if(!t) return null; const me=normName(myName()); for(const k in t) if(normName(k)===me) return t[k]; }catch(e){} return null; };
-const SEASON_LIMITED = { 4: 99, 5: 100, 6: 101, 14: 115, 15: 116, 16: 117, 17: 118, 18: 119 };   // 18：トラドラゴン（2026-11-03）   // 17：アメジストドラゴン（2026-11-03）   // 16：青龍（2026-11-02）   // 14：ハロウィントト・15：虹鉱石スライム（2026-10-31）
+const SEASON_LIMITED = { 4: 99, 5: 100, 6: 101, 14: 115, 15: 116, 16: 117, 17: 118, 18: 119, 19: 120 };   // 19：クリスマスレッドドラゴン（2026-12-07・1位だけ）
+const SEASON_LIMITED_TOP = { 19: 1 };   // 限定キャラがもらえる順位（書いていないランク戦は3位まで）
+const limTop = s => SEASON_LIMITED_TOP[s] || 3;   // 18：トラドラゴン（2026-11-03）   // 17：アメジストドラゴン（2026-11-03）   // 16：青龍（2026-11-02）   // 14：ハロウィントト・15：虹鉱石スライム（2026-10-31）
 async function checkSeason(){
   if(seasonBusy||!DB||!MYID) return;
   if((S.season??0)>=seasonNow()) return;
@@ -7272,9 +7276,9 @@ async function checkSeason(){
     if(eligible && t>=WR_MIN_BATTLES){ const wp=WR_PRIZE.find(([th])=>wr>=th);
       if(wp){ stones+=wp[1]; lines.push(`⚔️ 勝率${Math.round(wr*10)/10}%の賞品：覚醒の石${wp[1]}個`); } }
     if(rank){ if(!S.best||rank<S.best) S.best=rank; if(rank===1) S.firsts=(S.firsts||0)+1; }
-    // ランク戦ごとの限定キャラ（1〜3位に1体ずつ）
+    // ランク戦ごとの限定キャラ（1〜3位に1体ずつ。SEASON_LIMITED_TOP があればその順位まで）
     let limGift=null; const lgId=SEASON_LIMITED[old];
-    if(lgId && rank && rank<=3 && eligible && !(S.limGot||{})[old]){ const m=mon(lgId); if(m){ S.limGot=S.limGot||{}; S.limGot[old]=1; presentAdd({key:"lim:"+old, ic:"👑", title:`ランク戦の${rank}位の限定キャラ`, en:`Limited character for #${rank} in the ranked match`, mons:[{m:m.id,k:true}], quiet:true}); limGift=m; lines.push(`🎁 ${rank}位の限定キャラ：<span class="rk rk-L">限定</span> <b>「${esc(m.name)}」</b>（プレゼントBOXに届きました）`); } }
+    if(lgId && rank && rank<=limTop(old) && eligible && !(S.limGot||{})[old]){ const m=mon(lgId); if(m){ S.limGot=S.limGot||{}; S.limGot[old]=1; presentAdd({key:"lim:"+old, ic:"👑", title:`ランク戦の${rank}位の限定キャラ`, en:`Limited character for #${rank} in the ranked match`, mons:[{m:m.id,k:true}], quiet:true}); limGift=m; lines.push(`🎁 ${rank}位の限定キャラ：<span class="rk rk-L">限定</span> <b>「${esc(m.name)}」</b>（プレゼントBOXに届きました）`); } }
     // 投資の精算（自分が投資した分・自分に投資された分）
     const iv=await settleInvest(old, rank, q, mine, coins, RR); coins+=iv.delta; lines.push(...iv.lines);
     // 2026-10-28：貯金の税（貯金ランキングの順位で％が決まる）。減る前の貯金を bkp としてプロフィールに出しておく
