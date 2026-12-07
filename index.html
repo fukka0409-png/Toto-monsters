@@ -3348,7 +3348,7 @@ const MONSTERS = [
   { id: 117, name: "青龍", rank: "L", exp: 10000, gift: 1, added: "2026-11-02", img: "im/5079203b14f2.png" },
   { id: 118, name: "アメジストドラゴン", rank: "L", exp: 10000, gift: 1, added: "2026-11-03", img: "im/bc873a3e0a8e.png" },
   { id: 119, name: "トラドラゴン", rank: "L", exp: 10000, gift: 1, added: "2026-11-03", img: "im/bd368eea290d.png" },
-  { id: 120, name: "クリスマスレッドドラゴン", rank: "L", exp: 10000, gift: 1, added: "2026-12-07", img: "im/96da258fcd08.png" },   // 配布限定：第19回ランク戦の1位だけ
+  { id: 120, name: "クリスマスレッドドラゴン", rank: "L", exp: 10000, gift: 1, added: "2026-12-07", img: "im/96da258fcd08.png" },   // 配布限定：第19回ランク戦の1〜3位
 ];
 const DEX_MONS = MONSTERS.filter(m=>m.rank!=="L"&&!m.gift);   // 図鑑・コンプ率の対象（限定ランクは入れない：持っている人の図鑑にだけ別に載る）
 const START_MONSTER = 1; // 最初から全員が持っている魔物
@@ -7230,8 +7230,8 @@ const rankFixed = (s,p) => { try{ const t=RANK_FIX[s]; if(!t) return false; cons
 // 決めた順位の冒険者をのぞいて数えた順位を、その人たちの席をよけてずらす（例：3位・4位が決まっていたら、3位→5位）
 const rankShift = (s,r) => { const t=RANK_FIX[s]; if(!t||!r) return r; Object.values(t).sort((a,b)=>a-b).forEach(v=>{ if(v<=r) r++; }); return r; };
 const rankFixFor = s => { try{ const t=RANK_FIX[s]; if(!t) return null; const me=normName(myName()); for(const k in t) if(normName(k)===me) return t[k]; }catch(e){} return null; };
-const SEASON_LIMITED = { 4: 99, 5: 100, 6: 101, 14: 115, 15: 116, 16: 117, 17: 118, 18: 119, 19: 120 };   // 19：クリスマスレッドドラゴン（2026-12-07・1位だけ）
-const SEASON_LIMITED_TOP = { 19: 1 };   // 限定キャラがもらえる順位（書いていないランク戦は3位まで）
+const SEASON_LIMITED = { 4: 99, 5: 100, 6: 101, 14: 115, 15: 116, 16: 117, 17: 118, 18: 119, 19: 120 };   // 19：クリスマスレッドドラゴン（2026-12-07・1〜3位）
+const SEASON_LIMITED_TOP = {};   // 限定キャラがもらえる順位（書いていないランク戦は3位まで）
 const limTop = s => SEASON_LIMITED_TOP[s] || 3;   // 18：トラドラゴン（2026-11-03）   // 17：アメジストドラゴン（2026-11-03）   // 16：青龍（2026-11-02）   // 14：ハロウィントト・15：虹鉱石スライム（2026-10-31）
 async function checkSeason(){
   if(seasonBusy||!DB||!MYID) return;
