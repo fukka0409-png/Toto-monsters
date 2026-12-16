@@ -161,7 +161,7 @@ body.tmin #tutD,body.tmin #tutN{display:none}
 <div id="joy"><div id="knob"></div></div>
 <div id="ctrl">
   <div id="builds">
-    <div class="bb pill" id="bAlly" style="display:none">🐾<small id="bAllyL">魔物強化 💎10</small></div>
+    <div class="bb pill" id="bAlly" style="display:none">🔴<small id="bAllyL">魔法陣Lv1 💎10</small></div>
     <div class="bb pill" id="bStaff" style="display:none">🪄<small id="bStaffL">杖強化 💎10</small></div>
     <div class="bb pill" id="bHire">👥<small>仲間 💎</small></div>
     <div class="bb pill" id="bUp">⬆️<small>強化 💎</small></div>
@@ -197,8 +197,8 @@ body.tmin #tutD,body.tmin #tutN{display:none}
     <h2>🎉 バージョンアップ！</h2>
     <div style="text-align:center;font-size:12px;opacity:.75;margin:-4px 0 10px">トトの森に新しい要素が追加されました</div>
     <ul>
-      <li><b>🔴 召喚の魔法陣</b><br>焚き火の左にある赤い魔法陣の上で⚔️を押すと、💎魔物石3個で<b>仲間の魔物</b>がランダムに1体出てくる（Lv1から・最大20体）。仲間はほかの魔物をランダムに攻撃し、やられるまでずっと仲間（朝になっても消えない）</li>
-      <li><b>🐾 魔物強化</b>（💎10）<br>いまいる仲間の魔物が<b>全員Lv+1</b>。体力・攻撃力・速さが少しずつ上がる</li>
+      <li><b>🔴 召喚の魔法陣</b><br>焚き火の左にある赤い魔法陣の上で⚔️を押すと、💎魔物石3個で<b>仲間の魔物</b>がランダムに1体出てくる（魔法陣と同じレベル・最大20体）。仲間はほかの魔物をランダムに攻撃し、やられるまでずっと仲間（朝になっても消えない）</li>
+      <li><b>🔴 魔法陣強化</b>（💎10）<br>魔法陣のレベルが上がる。<b>魔法陣のレベル＝召喚される魔物のレベル</b>（Lv1の魔法陣ならLv1の魔物）。レベルが高い魔物ほど体力・攻撃力・速さが高い</li>
       <li><b>🪄 杖強化</b>（💎10から、1レベルごとに+1個）<br>トトの攻撃力が少しずつ上がる<br>・<b>Lv6</b>から：⚔️で遠くの魔物に魔法を撃てる<br>・<b>Lv11</b>から：魔法が当たると<b>まわりにも範囲攻撃</b>。レベルが上がるほど範囲が広く、ダメージも大きくなる</li>
       <li><b>👺 新しい魔物</b><br>・<b>ゴブリン</b>（2日目〜）：攻撃は弱いけど、足がとても速い<br>・<b>魔法使い</b>（3日目〜）：離れたところから魔法を撃ってくる</li>
     </ul>
@@ -216,7 +216,7 @@ body.tmin #tutD,body.tmin #tutN{display:none}
       <li>⬆️ 魔物石で装置を最大Lv7まで強化</li>
       <li>👥 魔物石で木こり・石掘り・兵隊・石拾いを雇える</li>
       <li>🔴 焚き火の左の魔法陣で⚔️：魔物石3個で仲間の魔物を召喚</li>
-      <li>🐾 魔物強化（💎10）：仲間の魔物が全員Lv+1</li>
+      <li>🔴 魔法陣強化（💎10）：召喚される魔物のレベルが上がる</li>
       <li>🪄 杖強化：攻撃力アップ。Lv6で遠距離魔法・Lv11で範囲攻撃</li>
       <li>👺 足の速いゴブリン・遠くから撃つ魔法使いにも注意</li>
       <li>🔥 焚き火は時間で弱まる。近くで⚔️を押して薪🪵をくべよう</li>
@@ -1051,12 +1051,12 @@ let allies=[],bolts=[];
 const boltGeo=new THREE.IcosahedronGeometry(.17,0);
 function allyStats(a){const k=a.lv-1;a.max=a.base.hp*(1+.18*k);a.dmg=Math.round(a.base.dmg*(1+.15*k)*10)/10;a.spd=a.base.spd*Math.min(1.6,1+.04*k)}
 function makeAlly(m){
-  const a=makeMonster(m.kind,S.day);   // 強さのもとは、その日の魔物と同じ。そこからLv1
-  a.x=m.x;a.z=m.z;a.y=0;a.ally=true;a.lv=1;a.base={hp:a.max,dmg:a.dmg,spd:a.spd};allyStats(a);a.hp=a.max;a.tgt=null;a.rt=0;
+  const a=makeMonster(m.kind,S.day);   // 強さのもとは、その日の魔物と同じ。レベルは魔法陣のレベル
+  a.x=m.x;a.z=m.z;a.y=0;a.ally=true;a.lv=S.circleLv||1;a.base={hp:a.max,dmg:a.dmg,spd:a.spd};allyStats(a);a.hp=a.max;a.tgt=null;a.rt=0;
   a.bm.color.lerp(new THREE.Color(0x7fe0b0),.45);a.baseEm=new THREE.Color(0x0b3a24);a.bm.emissive.copy(a.baseEm);
   const rg=new THREE.Mesh(new THREE.RingGeometry(.6,.78,24),new THREE.MeshBasicMaterial({color:0x6bff9a,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));rg.rotation.x=-Math.PI/2;rg.position.y=.05/a.s;a.g.add(rg);
   a.g.position.set(a.x,0,a.z);allies.push(a);
-  burst(a.x,1,a.z,0x6bff9a,16,4,1.2);floatText(a.x,2*a.s,a.z,'✨ 召喚！','ok');toast(`🔴 ${MNAME[a.kind]||'魔物'}を召喚した！（Lv1）`,2);sfx('coin');
+  burst(a.x,1,a.z,0x6bff9a,16,4,1.2);floatText(a.x,2*a.s,a.z,'✨ 召喚！','ok');toast(`🔴 ${MNAME[a.kind]||'魔物'}を召喚した！（Lv${a.lv}）`,2);sfx('coin');
 }
 function hurtAlly(a,d){if(a.dead)return;a.hp-=d;a.flash=.12;floatText(a.x,1.8*a.s,a.z,'-'+d,'dmg');
   if(a.hp<=0){a.dead=true;scene.remove(a.g);burst(a.x,.7*a.s,a.z,0x6bff9a,12,4,1.2);toast(`💀 仲間の${MNAME[a.kind]||'魔物'}（Lv${a.lv}）がやられた…`,2)}}
@@ -1142,11 +1142,10 @@ function doSummon(){
 function updSummon(dt,t){if(!sumG)return;const u=sumG.userData;u.star.rotation.z+=dt*.5;u.pulse=Math.max(0,u.pulse-dt*1.5);
   const k=1+u.pulse*.25;sumG.scale.set(k,1,k);u.light.intensity=1.1+Math.sin(t*3)*.3+u.pulse*4;
   if(Math.random()<dt*6)burst(SUMMON_POS.x+rand(-1,1),.15,SUMMON_POS.z+rand(-1,1),0xff3a4a,1,1,.6)}
-function allyUp(){if(!S.running||!S.fk)return;const live=allies.filter(a=>!a.dead);
-  if(!live.length){toast('🐾 仲間の魔物がいない（焚き火の横の🔴魔法陣で召喚しよう）',2.4);return}
+function allyUp(){if(!S.running||!S.fk)return;   /* 2026-12-16：魔物強化 → 魔法陣強化（召喚される魔物のレベル＝魔法陣のレベル） */
   if(S.mst<ALLY_UP){toast(`💎 魔物石が足りない（${ALLY_UP}個必要）`);return}
-  S.mst-=ALLY_UP;for(const a of live){const om=a.max;a.lv++;allyStats(a);a.hp=Math.min(a.max,a.hp+(a.max-om));burst(a.x,1.2*a.s,a.z,0x6bff9a,10,3);floatText(a.x,2.1*a.s,a.z,'Lv'+a.lv,'ok')}
-  toast(`🐾 仲間の魔物${live.length}体がレベルアップ！`,1.8);sfx('coin')}
+  S.mst-=ALLY_UP;S.circleLv=(S.circleLv||1)+1;if(sumG)sumG.userData.pulse=1;burst(SUMMON_POS.x,.4,SUMMON_POS.z,0xff2a3a,18,4,1.2);floatText(SUMMON_POS.x,1.6,SUMMON_POS.z,'Lv'+S.circleLv,'ok');
+  toast(`🔴 魔法陣がLv${S.circleLv}に！ これから召喚する魔物はLv${S.circleLv}`,2.2);sfx('coin')}
 function staffUp(){if(!S.running||!S.fk)return;const c=staffCost();
   if(S.mst<c){toast(`💎 魔物石が足りない（${c}個必要）`);return}
   S.mst-=c;S.staffLv++;burst(P.x,1.6,P.z,0x7fd8ff,14,3);sfx('coin');
@@ -1172,7 +1171,7 @@ function resetWorld(){
   Object.assign(P,{x:0,z:4,face:0,hp:100,cd:0,swing:0,lastHit:99});
   core.hp=core.max;setBuild(null);
   allies.forEach(a=>scene.remove(a.g));allies=[];bolts.forEach(b=>scene.remove(b.m));bolts=[];
-  S.fk=FK();S.staffLv=0;$('bAlly').style.display=$('bStaff').style.display=S.fk?'':'none';makeSummonCircle();
+  S.fk=FK();S.staffLv=0;S.circleLv=1;$('bAlly').style.display=$('bStaff').style.display=S.fk?'':'none';makeSummonCircle();
 }
 /* ---------- 何日生き残ったかの匿名ランキング（2026-11-07） trdays/{uid} = {d, at} ---------- */
 const PDB=()=>{try{const w=window.parent;if(!w||w===window)return null;const r=typeof w.trDB==='function'?w.trDB():null;return r&&r.db&&r.uid?r:null}catch(e){return null}};
@@ -1204,7 +1203,7 @@ function startGame(){
 }
 $('start').onclick=showMode;
 /* 2026-12-16：バージョンアップのお知らせ（OKを押したら次から出ない） */
-{const NK='toride-news-20261216';let seen=false;try{seen=localStorage.getItem(NK)==='1'}catch(e){}
+{const NK='toride-news-20261216b';/* 魔法陣強化に変えたので、もう一度お知らせを出す */let seen=false;try{seen=localStorage.getItem(NK)==='1'}catch(e){}
  if(!seen)$('news').style.display='flex';
  $('newsOk').onclick=()=>{$('news').style.display='none';try{localStorage.setItem(NK,'1')}catch(e){}}}
 /* 本番か練習をえらぶ（2026-11-08） */
@@ -1507,8 +1506,8 @@ function updateCamera(dt){
 
 function updateUI(dt){
   updCostLabels();
-  if(S.fk){const sc=staffCost(),na=allies.length;$('bStaffL').textContent=`杖Lv${S.staffLv} 💎${sc}`;$('bAllyL').textContent=`魔物強化 💎${ALLY_UP}${na?'（'+na+'体）':''}`;
-    $('bStaff').classList.toggle('no',S.mst<sc);$('bAlly').classList.toggle('no',S.mst<ALLY_UP||!na)}
+  if(S.fk){const sc=staffCost(),na=allies.length;$('bStaffL').textContent=`杖Lv${S.staffLv} 💎${sc}`;$('bAllyL').textContent=`魔法陣Lv${S.circleLv||1} 💎${ALLY_UP}`;
+    $('bStaff').classList.toggle('no',S.mst<sc);$('bAlly').classList.toggle('no',S.mst<ALLY_UP)}
   if(S.tut)tutTick(dt);
   $('wood').textContent=S.wood;$('stone').textContent=S.stone;$('mst').textContent=S.mst;
   $('fuelT').textContent='火力 '+Math.ceil(core.hp)+'%';$('coref').classList.toggle('low',core.hp<30);
@@ -1521,7 +1520,7 @@ function updateUI(dt){
   {const nc=S.build?null:nearCannon();if(nc!==S.nearCan){S.nearCan=nc;actEl.classList.toggle('cannon',!!nc);if(!S.build){$('actI').textContent=nc?'💥':'⚔️';$('actL').textContent=nc?'発射':'攻撃/伐採'}}}$('bUp').classList.toggle('no',S.mst<3);$('bHire').classList.toggle('no',S.mst<5);
   {const ns=!S.build&&!S.nearCan&&nearSummon();if(ns!==S.nearSum){S.nearSum=ns;if(!S.build&&!S.nearCan){$('actI').textContent=ns?'🔴':'⚔️';$('actL').textContent=ns?`召喚 💎${SUMMON_COST}`:'攻撃/伐採'}}}
   let h;
-  if(S.nearSum)h=`🔴 魔法陣：⚔️で魔物を召喚（💎${SUMMON_COST}）　仲間 ${allies.length}/${ALLY_CAP}体`;
+  if(S.nearSum)h=`🔴 魔法陣Lv${S.circleLv||1}：⚔️でLv${S.circleLv||1}の魔物を召喚（💎${SUMMON_COST}）　仲間 ${allies.length}/${ALLY_CAP}体`;
   else if(S.build==='up'){const b=S.upT;h=!b?'⬆️ 強化したい装置に近づいてね':b.lv>=MAXLV?`${NAMES[b.type]} Lv MAX`:`${NAMES[b.type]} Lv${b.lv} → Lv${b.lv+1}（💎${UPCOST[b.lv]}）`}
   else if(S.build)h={wall:'🧱 向いている方向に壁を置く（🔨で設置）',turret:'🏹 砲台は射程内の魔物を自動で撃つ',mine:'💣 地雷は魔物が踏むと爆発（1回でなくなる）',cannon:'💥 大砲は自分か兵隊が横にいないと撃てない'}[S.build];
   else if(S.nearCan)h='💥 大砲を操作中！ ボタンで発射（射程 '+CAN.rng[S.nearCan.lv]+'m）';
