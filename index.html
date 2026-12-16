@@ -11061,7 +11061,8 @@ async function titleRanks(){
   window.openToride=openToride;
   /* 2026-11-07：トトの森の報酬。生き残った日数×500コイン（1回のプレイで1回だけ） */
   const TR_DONE=new Set();
-  window.trDB=()=>({db:DB,uid:MYID});   /* トトの森（iframe）からランキングを読む用 */
+  window.trDB=()=>({db:DB,uid:MYID});
+  window.trFukka=()=>dexPeek();   /* 2026-12-16：トトの森のまだ公開しない機能（ふっかーだけ） */   /* トトの森（iframe）からランキングを読む用 */
   /* 書きこみはこっち（本体）で作ったデータで行う。iframeで作ったオブジェクトをそのまま渡すとFirebaseに「ふつうのオブジェクトではない」とはじかれていた（2026-11-07修正） */
   /* ふっかーの12日の記録（保存されなかった分）を1回だけ入れる */
   window.trSaveDays=async d=>{ d=Math.max(1,Math.min(100000,Math.floor(+d||0))); if(!DB||!MYID) return false;

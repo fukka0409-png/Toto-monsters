@@ -157,6 +157,8 @@ body.tmin #tutD,body.tmin #tutN{display:none}
 <div id="joy"><div id="knob"></div></div>
 <div id="ctrl">
   <div id="builds">
+    <div class="bb pill" id="bAlly" style="display:none">🐾<small id="bAllyL">魔物強化 💎10</small></div>
+    <div class="bb pill" id="bStaff" style="display:none">🪄<small id="bStaffL">杖強化 💎10</small></div>
     <div class="bb pill" id="bHire">👥<small>仲間 💎</small></div>
     <div class="bb pill" id="bUp">⬆️<small>強化 💎</small></div>
     <div class="bb pill" id="bWall">🧱<small>壁 🪵3</small></div>
@@ -575,8 +577,12 @@ const MTYPES={
   imp:   {hp:9,  spd:2.6,dmg:7, s:1,   col:0x3b2d5c,eye:0xff3b2f,drop:()=>Math.random()<.2?2:Math.random()<.85?1:0},
   runner:{hp:5,  spd:4.5,dmg:5, s:.75, col:0x24505e,eye:0x6bfff0,drop:()=>Math.random()<.7?1:0},
   brute: {hp:34, spd:1.7,dmg:18,s:1.65,col:0x6b2b3a,eye:0xffb02e,drop:()=>4+(Math.random()<.4?1:0)},
-  boss:  {hp:230,spd:1.35,dmg:38,s:2.6, col:0x22142e,eye:0xffe040,drop:()=>15}
+  boss:  {hp:230,spd:1.35,dmg:38,s:2.6, col:0x22142e,eye:0xffe040,drop:()=>15},
+  // 2026-12-16（ふっかーだけ）：ゴブリン＝攻撃は弱いけど足がとても速い／魔法使い＝遠くから魔法を撃つ（間かくは長め・攻撃は弱め）
+  goblin:{hp:6,  spd:5.6,dmg:3, s:.8,  col:0x3f7a2e,eye:0xffe14d,drop:()=>Math.random()<.6?1:0},
+  mage:  {hp:8,  spd:2.0,dmg:5, s:.95, col:0x4b2a7a,eye:0x9df3ff,drop:()=>Math.random()<.3?2:1,rng:8,rate:3.2}
 };
+const MNAME={imp:'小鬼',runner:'すばしっこい魔物',brute:'大鬼',boss:'魔王',goblin:'ゴブリン',mage:'魔法使い'};
 function monPow(n,k){
   const E={hp:[.6,.75,.9,1.25],dmg:[.6,.7,.8,1]}[k];   // 1〜4日目
   if(n<=4)return E[Math.max(0,n-1)];
@@ -600,6 +606,12 @@ function makeMonster(kind,night){
   });
   const mouth=new THREE.Mesh(GEO.box,basic(0x150b18));mouth.scale.set(.28,.06,.05);mouth.position.set(0,-.12,.5);parts.add(mouth);
   if(big||night>=4){const n=big?3:2;for(let k=0;k<n;k++){const sp=mesh(GEO.horn,M(0x2a1a1a));sp.position.set(0,.35-k*.22,-.5);sp.rotation.x=-1.2;parts.add(sp)}}
+  if(kind==='goblin'){[-1,1].forEach(sd=>{const e=mesh(GEO.horn,M(0x5e9a40));e.position.set(sd*.5,.12,0);e.rotation.z=-sd*1.45;e.scale.set(1.3,1.6,1.3);parts.add(e)});
+    const kn=mesh(GEO.box,M(0xd9dee5,{metalness:.5}));kn.scale.set(.06,.06,.42);kn.position.set(.62,.62,.32);g.add(kn)}
+  if(kind==='mage'){const hat=mesh(new THREE.ConeGeometry(.42,.9,7),M(0x2e1a52));hat.position.set(0,.72,0);hat.rotation.x=-.18;parts.add(hat);
+    const brim=mesh(new THREE.CylinderGeometry(.62,.62,.05,10),M(0x2e1a52));brim.position.set(0,.36,0);parts.add(brim);
+    const st=mesh(new THREE.CylinderGeometry(.035,.035,1.3,5),M(0x6b4a2a));st.position.set(.66,.75,.15);g.add(st);
+    const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.13,0),glow(0xc77dff));orb.position.set(.66,1.45,.15);g.add(orb)}
   if(kind==='boss'){for(let k=0;k<5;k++){const a=k/5*6.283;const c=mesh(GEO.horn,MT.gold());c.position.set(Math.cos(a)*.22,.58,Math.sin(a)*.22);c.scale.set(.8,.7,.8);parts.add(c)}}
   const feet=[-1,1].map(sd=>{const f=mesh(GEO.sph,M(0x1e1530));f.scale.set(.16,.1,.22);f.position.set(sd*.25,.1,0);g.add(f);return f});
   const arms=[-1,1].map(sd=>{const a=mesh(GEO.sph,bm);a.scale.setScalar(.15);a.position.set(sd*.6,.65,.1);g.add(a);return a});
@@ -692,9 +704,12 @@ function tryAttack(){
   for(const m of monsters){if(m.dead||m.y<-.3)continue;const d=Math.hypot(m.x-P.x,m.z-P.z)-m.r;if(d<bd){bd=d;best=m}}
   const cb=nearCannon();
   if(cb){P.cd=.25;P.swing=0;if(cb.cd>0)return;const tg=cannonTarget(cb);if(!tg){if(S.canMsgT<=0){toast('💥 射程内に魔物がいない',1.2);S.canMsgT=2}return}fireCannon(cb,tg);return}
-  if(best){faceTo(best.x,best.z);hurtMonster(best,3.5,P.x,P.z);return}
+  if(best){faceTo(best.x,best.z);hurtMonster(best,pDmg(),P.x,P.z,true);return}
   // 焚き火に薪をくべる
   let fz=null,fd=3;for(const f of fires()){const d=Math.hypot(P.x-f.x,P.z-f.z);if(d<fd){fd=d;fz=f}}
+  // 杖Lv6から：近くに魔物がいなくても、遠くの魔物に魔法を撃てる（焚き火に薪をくべるときはそちらが先）
+  if(S.fk&&S.staffLv>=6&&(!fz||fz.hp>=fz.max)){let far=null,fdd=STAFF_RNG;for(const m of monsters){if(m.dead||m.y<-.3)continue;const d=Math.hypot(m.x-P.x,m.z-P.z);if(d<fdd){fdd=d;far=m}}
+    if(far){faceTo(far.x,far.z);P.cd=.55;shootBolt(P.x+Math.sin(P.face)*.6,1.3,P.z+Math.cos(P.face)*.6,far,'m',boltDmg(),'p',0x7fd8ff);sfx('shoot');return}}
   if(fz){const f=fz;
     faceTo(f.x,f.z);
     if(f.hp>=f.max){floatText(f.x,2.4,f.z,'火力MAX','ok');return}
@@ -791,12 +806,12 @@ function fireCannon(b,tg){
 }
 function cannonTarget(b){let tg=null,td=CAN.rng[b.lv];for(const m of monsters){if(m.dead||m.y<-.3)continue;const d=Math.hypot(m.x-b.x,m.z-b.z);if(d<td){td=d;tg=m}}return tg}
 function nearCannon(){for(const b of buildings.values()){if(b.type==='cannon'&&Math.max(Math.abs(P.x-b.x),Math.abs(P.z-b.z))<2)return b}return null}
-function hurtMonster(m,dmg,fx,fz){
+function hurtMonster(m,dmg,fx,fz,fromP){
   if(m.dead)return;
   m.hp-=dmg;m.flash=.12;
   const dx=m.x-fx,dz=m.z-fz,d=Math.hypot(dx,dz)||1;m.kx=dx/d*(m.kind==='brute'?3:7);m.kz=dz/d*(m.kind==='brute'?3:7);
   burst(m.x,.8*m.s,m.z,0x8a5cff,5,3);floatText(m.x,1.8*m.s,m.z,Math.round(dmg*10)/10+'','dmg');sfx('hit');
-  if(m.hp<=0)killMonster(m,true);
+  if(m.hp<=0)killMonster(m,true,fromP);
 }
 /* 魔物石のドロップ */
 const dropGeo=new THREE.OctahedronGeometry(.22,0);
@@ -809,8 +824,9 @@ function spawnDrop(x,z,n){
     drops.push({m,x,z,y:.8,vx:Math.cos(a)*sp,vz:Math.sin(a)*sp,vy:rand(4,6),t:0,ph:Math.random()*6});
   }
 }
-function killMonster(m,byPlayer){
+function killMonster(m,byPlayer,fromP){
   if(m.dead)return;m.dead=true;scene.remove(m.g);
+  if(byPlayer&&fromP&&S.fk&&!S.tut&&Math.random()<ALLY_P&&allies.length<ALLY_CAP)makeAlly(m);   /* 2026-12-16：自分で倒した魔物は30%で仲間になる（ふっかーだけ） */
   burst(m.x,.7*m.s,m.z,0x5b3d9a,14,5,1.3);burst(m.x,.7*m.s,m.z,0x1a1030,8,4,1.6);
   if(byPlayer){S.kills++;sfx('kill');
     const n=MTYPES[m.kind].drop();if(n)spawnDrop(m.x,m.z,n);}
@@ -996,6 +1012,88 @@ function nearBuildings(x,z,cb){const i0=Math.round(x/2),j0=Math.round(z/2);for(l
 /* ---------- game flow ---------- */
 const MON_CAP=isMobile?45:70; // 同時に出る魔物の上限（重さ対策）
 const CYCLE=200,NIGHT_START=130; // 1日200秒（昼130秒・夜70秒）2026-11-07 昼を40秒長く
+/* ---------- 2026-12-16 追加（ふっかーだけ）：仲間になる魔物・魔物強化・杖強化・魔法の弾 ---------- */
+const FK=()=>{try{if(/^(localhost|127\.)/.test(location.hostname)&&/[?&]fk=1/.test(location.search))return true;const w=window.parent;return !!(w&&w!==window&&typeof w.trFukka==='function'&&w.trFukka())}catch(e){return false}};
+const ALLY_P=.3,ALLY_CAP=20,ALLY_UP=10,STAFF_RNG=10;
+if(/^(localhost|127\.)/.test(location.hostname)&&/[?&]fk=1/.test(location.search))window.__dbg=c=>eval(c);   // テスト用（自分のパソコンで開いたときだけ）
+const staffCost=()=>10+(S.staffLv||0);                 // Lv0→1：10個、Lv1→2：11個、Lv2→3：12個…
+const pDmg=()=>3.5*(1+.1*(S.fk?S.staffLv||0:0));        // 杖のレベル1つで近くの攻撃が+10%
+const boltDmg=()=>Math.round((1.5+.5*Math.max(0,S.staffLv-6))*10)/10;   // Lv6で1.5、そこから1レベルごとに+0.5
+let allies=[],bolts=[];
+const boltGeo=new THREE.IcosahedronGeometry(.17,0);
+function allyStats(a){const k=a.lv-1;a.max=a.base.hp*(1+.18*k);a.dmg=Math.round(a.base.dmg*(1+.15*k)*10)/10;a.spd=a.base.spd*Math.min(1.6,1+.04*k)}
+function makeAlly(m){
+  const a=makeMonster(m.kind,S.day);
+  a.x=m.x;a.z=m.z;a.y=0;a.ally=true;a.lv=1;a.base={hp:a.max,dmg:a.dmg,spd:a.spd};allyStats(a);a.hp=a.max;a.tgt=null;a.rt=0;
+  a.bm.color.lerp(new THREE.Color(0x7fe0b0),.45);a.baseEm=new THREE.Color(0x0b3a24);a.bm.emissive.copy(a.baseEm);
+  const rg=new THREE.Mesh(new THREE.RingGeometry(.6,.78,24),new THREE.MeshBasicMaterial({color:0x6bff9a,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));rg.rotation.x=-Math.PI/2;rg.position.y=.05/a.s;a.g.add(rg);
+  a.g.position.set(a.x,0,a.z);allies.push(a);
+  burst(a.x,1,a.z,0x6bff9a,16,4,1.2);floatText(a.x,2*a.s,a.z,'🐾 仲間に！','ok');toast(`🐾 ${MNAME[a.kind]||'魔物'}が仲間になった！（Lv1）`,2);sfx('coin');
+}
+function hurtAlly(a,d){if(a.dead)return;a.hp-=d;a.flash=.12;floatText(a.x,1.8*a.s,a.z,'-'+d,'dmg');
+  if(a.hp<=0){a.dead=true;scene.remove(a.g);burst(a.x,.7*a.s,a.z,0x6bff9a,12,4,1.2);toast(`💀 仲間の${MNAME[a.kind]||'魔物'}（Lv${a.lv}）がやられた…`,2)}}
+function updateAllies(dt,t){
+  const live=monsters.filter(m=>!m.dead&&m.y>=-.3);let idx=0;
+  for(const a of allies){if(a.dead)continue;idx++;
+    a.t+=dt;a.cd-=dt;a.rt-=dt;
+    if(a.tgt&&(a.tgt.dead||a.tgt.hp<=0))a.tgt=null;
+    if(!a.tgt&&live.length&&a.rt<=0){const near=live.filter(m=>Math.hypot(m.x-a.x,m.z-a.z)<28);{const L=near.length?near:live;a.tgt=L[Math.floor(Math.random()*L.length)]}a.rt=.4}   // ほかの魔物をランダムにねらう
+    const mage=a.kind==='mage';let tx,tz,reach;
+    if(a.tgt){tx=a.tgt.x;tz=a.tgt.z;reach=mage?MTYPES.mage.rng*.85:a.r+a.tgt.r+.15}
+    else{const ang=idx*2.4+t*.15;tx=P.x+Math.cos(ang)*(2.4+idx*.25);tz=P.z+Math.sin(ang)*(2.4+idx*.25);reach=.5}   // 敵がいないときは主人公のそばにいる
+    let dx=tx-a.x,dz=tz-a.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
+    const mv=dl>reach;if(mv){const sp=a.tgt?a.spd:Math.min(a.spd*1.3,7);a.x+=(dx*sp+a.kx)*dt;a.z+=(dz*sp+a.kz)*dt}
+    a.kx*=Math.pow(.02,dt);a.kz*=Math.pow(.02,dt);
+    for(const o of allies){if(o===a||o.dead)continue;const ox=a.x-o.x,oz=a.z-o.z,od=Math.hypot(ox,oz),R=a.r+o.r;if(od<R&&od>1e-4){const push=(R-od)*.5;a.x+=ox/od*push;a.z+=oz/od*push}}
+    for(const o of monsters){if(o.dead)continue;const ox=a.x-o.x,oz=a.z-o.z,od=Math.hypot(ox,oz),R=a.r+o.r;if(od<R&&od>1e-4){const push=(R-od)*.5;a.x+=ox/od*push;a.z+=oz/od*push;o.x-=ox/od*push*.5;o.z-=oz/od*push*.5}}
+    for(const tr of trees){if(tr.state==='alive'&&!tr.decor&&Math.abs(tr.x-a.x)<2.5&&Math.abs(tr.z-a.z)<2.5)circleCircle(a,tr.x,tr.z,tr.r+a.r)}
+    for(const r of rocks){if(r.state==='alive'&&Math.abs(r.x-a.x)<2.5&&Math.abs(r.z-a.z)<2.5)circleCircle(a,r.x,r.z,r.r+a.r)}
+    nearBuildings(a.x,a.z,b=>{circleBox(a,b.x,b.z,a.r);return false});circleCircle(a,core.x,core.z,core.r+a.r);
+    const pd=Math.hypot(a.x,a.z);if(pd>WORLD_R){a.x*=WORLD_R/pd;a.z*=WORLD_R/pd}
+    if(a.tgt&&a.cd<=0&&Math.hypot(a.tgt.x-a.x,a.tgt.z-a.z)<=reach+.1){a.lunge=.25;
+      if(mage){a.cd=MTYPES.mage.rate*.8;shootBolt(a.x,1.2*a.s,a.z,a.tgt,'m',a.dmg,'a',0x8affc8)}else{a.cd=1;hurtMonster(a.tgt,a.dmg,a.x,a.z)}}
+    a.g.position.set(a.x,a.y,a.z);a.g.rotation.y=Math.atan2(tx-a.x,tz-a.z);
+    const hop=mv?Math.abs(Math.sin(a.t*9)):0;
+    a.body.position.y=.7+hop*.14;a.body.position.z=a.lunge>0?Math.sin(a.lunge/.25*Math.PI)*.45:0;a.lunge-=dt;
+    a.feet[0].position.z=mv?Math.sin(a.t*9)*.18:0;a.feet[1].position.z=mv?-Math.sin(a.t*9)*.18:0;
+    if(a.flash>0){a.flash-=dt;a.bm.emissive.setHex(0xffffff)}else a.bm.emissive.copy(a.baseEm);
+    setBar(a.bar,a.hp/a.max,0x6bff8a);if(a.bar.visible)a.bar.quaternion.copy(a.g.quaternion).invert().multiply(camera.quaternion);
+  }
+  allies=allies.filter(a=>!a.dead);
+}
+/* 魔法の弾：side 'e'＝敵の魔法使い／'p'＝主人公の杖／'a'＝仲間の魔法使い。k＝ねらう相手の種類 */
+function shootBolt(x,y,z,tg,k,dmg,side,col){const m=new THREE.Mesh(boltGeo,glow(col));m.position.set(x,y,z);scene.add(m);bolts.push({m,tg,k,dmg,side,col,spd:side==='e'?10:18,life:3.5});burst(x,y,z,col,4,2,.7)}
+function boltHit(b){const t=b.tg,x=b.m.position.x,z=b.m.position.z;burst(x,b.m.position.y,z,b.col,8,3,.9);
+  if(b.side!=='e'){hurtMonster(t,b.dmg,x,z,b.side==='p');return}
+  if(b.k==='p')hurtPlayer(b.dmg);else if(b.k==='w')hurtWorker(t,b.dmg);else if(b.k==='a')hurtAlly(t,b.dmg);
+  else if(b.k==='b'){if(!buildings.has(key(t.i,t.j)))return;t.hp-=b.dmg;t.shake=.25;if(t.hp<=0)destroyBuilding(t,false)}
+  else{core.hp-=b.dmg*.6;shakeAmt=Math.max(shakeAmt,.08);if(S.coreWarnT<=0){toast('🔥 焚き火が魔法でねらわれている！',1.6);S.coreWarnT=4}if(core.hp<=0){core.hp=0;gameOver('焚き火が魔物に消されてしまった…')}}}
+function updateBolts(dt){
+  for(const b of bolts){b.life-=dt;const t=b.tg;let alive,tx,ty,tz;
+    if(b.k==='m'){alive=!t.dead;tx=t.x;tz=t.z;ty=.8*t.s}
+    else if(b.k==='p'){alive=true;tx=P.x;tz=P.z;ty=1}
+    else if(b.k==='b'){alive=buildings.has(key(t.i,t.j));tx=t.x;tz=t.z;ty=1}
+    else if(b.k==='c'){alive=true;tx=core.x;tz=core.z;ty=1}
+    else{alive=!t.dead;tx=t.x;tz=t.z;ty=.9}
+    if(!alive){b.life=0;scene.remove(b.m);continue}
+    const p=b.m.position,dx=tx-p.x,dy=ty-p.y,dz=tz-p.z,d=Math.hypot(dx,dy,dz);
+    const hitR=b.k==='c'?core.r:b.k==='b'?1:.55;
+    if(d<hitR+.1||d<b.spd*dt){b.life=0;scene.remove(b.m);boltHit(b);continue}
+    p.x+=dx/d*b.spd*dt;p.y+=dy/d*b.spd*dt;p.z+=dz/d*b.spd*dt;b.m.rotation.y+=dt*8;
+    if(Math.random()<dt*20)burst(p.x,p.y,p.z,b.col,1,.6,.5);
+    if(b.life<=0)scene.remove(b.m)}
+  bolts=bolts.filter(b=>b.life>0)}
+function allyUp(){if(!S.running||!S.fk)return;const live=allies.filter(a=>!a.dead);
+  if(!live.length){toast('🐾 仲間の魔物がいない（自分で倒した魔物が30%で仲間になる）',2.4);return}
+  if(S.mst<ALLY_UP){toast(`💎 魔物石が足りない（${ALLY_UP}個必要）`);return}
+  S.mst-=ALLY_UP;for(const a of live){const om=a.max;a.lv++;allyStats(a);a.hp=Math.min(a.max,a.hp+(a.max-om));burst(a.x,1.2*a.s,a.z,0x6bff9a,10,3);floatText(a.x,2.1*a.s,a.z,'Lv'+a.lv,'ok')}
+  toast(`🐾 仲間の魔物${live.length}体がレベルアップ！`,1.8);sfx('coin')}
+function staffUp(){if(!S.running||!S.fk)return;const c=staffCost();
+  if(S.mst<c){toast(`💎 魔物石が足りない（${c}個必要）`);return}
+  S.mst-=c;S.staffLv++;burst(P.x,1.6,P.z,0x7fd8ff,14,3);sfx('coin');
+  toast(S.staffLv===6?'🪄 杖Lv6！ 遠くの魔物に魔法を撃てるようになった（⚔️で発射）':`🪄 杖がLv${S.staffLv}に！ 攻撃力 ${Math.round(pDmg()*10)/10}${S.staffLv>6?`・魔法 ${boltDmg()}`:''}`,2.4)}
+$('bAlly').addEventListener('pointerdown',e=>{e.preventDefault();allyUp()});
+$('bStaff').addEventListener('pointerdown',e=>{e.preventDefault();staffUp()});
 function resetWorld(){
   trees.forEach(t=>scene.remove(t.outer));rocks.forEach(r=>scene.remove(r.m));monsters.forEach(m=>scene.remove(m.g));
   arrows.forEach(a=>scene.remove(a.m));particles.forEach(p=>scene.remove(p.m));floats.forEach(f=>f.d.remove());
@@ -1014,6 +1112,8 @@ function resetWorld(){
   Object.assign(S,{wood:5,stone:0,mst:0,canMsgT:0,paused:false,jobLv:{wood:1,stone:1,guard:1,gem:1},fuelWarn:false,day:1,time:0,night:false,kills:0,spawnLeft:0,spawnT:0,build:null,running:true,warned:false,coreWarnT:0,tut:null,tutNight:false,tutBurn:0,tutSkipOk:false,tutFired:0,tutOut:false,tutOnly:null,runId:Date.now().toString(36)+Math.random().toString(36).slice(2,7)});
   Object.assign(P,{x:0,z:4,face:0,hp:100,cd:0,swing:0,lastHit:99});
   core.hp=core.max;setBuild(null);
+  allies.forEach(a=>scene.remove(a.g));allies=[];bolts.forEach(b=>scene.remove(b.m));bolts=[];
+  S.fk=FK();S.staffLv=0;$('bAlly').style.display=$('bStaff').style.display=S.fk?'':'none';
 }
 /* ---------- 何日生き残ったかの匿名ランキング（2026-11-07） trdays/{uid} = {d, at} ---------- */
 const PDB=()=>{try{const w=window.parent;if(!w||w===window)return null;const r=typeof w.trDB==='function'?w.trDB():null;return r&&r.db&&r.uid?r:null}catch(e){return null}};
@@ -1108,7 +1208,9 @@ function update(dt,t){
     toast(n%5===0?`👑 夜 ${n} — 魔物Lv${n}… 魔王級が来る！`:`🌙 夜 ${n} — 魔物Lv${n} が来る！`,3);sfx('night');
     if(n%5===0){for(let k=0;k<n/5;k++)monsters.push(makeMonster('boss',n))}}
   if(S.night&&S.spawnLeft>0&&monsters.length<MON_CAP){S.spawnT-=dt;if(S.spawnT<=0){S.spawnT=S.spawnInt*rand(.6,1.3);S.spawnLeft--;const n=S.day,r=Math.random();
-    const kind=n>=3&&r<Math.min(.38,.08*n)?'brute':n>=2&&r>.68?'runner':'imp';monsters.push(makeMonster(kind,n))}}
+    let kind=n>=3&&r<Math.min(.38,.08*n)?'brute':n>=2&&r>.68?'runner':'imp';
+    if(S.fk&&!S.tut&&kind==='imp'){const r2=Math.random();if(n>=2&&r2<.2)kind='goblin';else if(n>=3&&r2<.36)kind='mage'}
+    monsters.push(makeMonster(kind,n))}}
   updateLighting(p,t);
   /* 焚き火の燃料 */
   core.hp-=FUEL_BURN*dt*(S.tut?S.tutBurn:1);
@@ -1171,13 +1273,15 @@ function update(dt,t){
     let tg=null,tgD=9,tgK='';
     if(dP<tgD){tgD=dP;tg=P;tgK='p'}
     for(const w of workers){if(w.dead)continue;const d=Math.hypot(w.x-m.x,w.z-m.z);if(d<tgD){tgD=d;tg=w;tgK='w'}}
+    for(const a of allies){if(a.dead)continue;const d=Math.hypot(a.x-m.x,a.z-m.z);if(d<tgD){tgD=d;tg=a;tgK='a'}}
     for(const b of buildings.values()){if(b.type!=='turret'&&b.type!=='cannon')continue;const d=Math.hypot(b.x-m.x,b.z-m.z)-1;if(d<tgD){tgD=d;tg=b;tgK='b'}}
     if(m.tutTg&&!m.tutTg.gone&&buildings.has(key(m.tutTg.i,m.tutTg.j))){tg=m.tutTg;tgK=''}   /* 練習：地雷に向かって歩く */
     if(!tg){let fd=1e9;for(const f of LF){const d=Math.hypot(f.x-m.x,f.z-m.z);if(d<fd){fd=d;tg=f}}}
     const tx=tg?tg.x:core.x,tz=tg?tg.z:core.z;
     let dx=tx-m.x,dz=tz-m.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
     const w=m.wob*Math.min(1,dl/6),cw=Math.cos(w),sw2=Math.sin(w);const ndx=dx*cw-dz*sw2,ndz=dx*sw2+dz*cw;
-    let moving=m.y>=-.2;
+    const isMage=m.kind==='mage'&&!S.tut,mRng=MTYPES.mage.rng;
+    let moving=m.y>=-.2&&!(isMage&&dl<mRng*.9);
     if(moving){m.x+=(ndx*m.spd+m.kx)*dt;m.z+=(ndz*m.spd+m.kz)*dt}
     m.kx*=Math.pow(.02,dt);m.kz*=Math.pow(.02,dt);
     // separation
@@ -1189,9 +1293,13 @@ function update(dt,t){
     const atPlayer=dP<m.r+.65;
     let atW=null;if(tgK==='w'&&Math.hypot(tg.x-m.x,tg.z-m.z)<m.r+.55)atW=tg;
     if(!atW)for(const w of workers){if(!w.dead&&Math.hypot(w.x-m.x,w.z-m.z)<m.r+.45){atW=w;break}}
+    let atA=null;for(const a of allies){if(!a.dead&&Math.hypot(a.x-m.x,a.z-m.z)<m.r+a.r+.12){atA=a;break}}
     if(m.cd<=0&&m.y>=-.2){
-      if(atPlayer){m.cd=1.1;m.lunge=.25;hurtPlayer(m.dmg)}
+      if(isMage&&dl<mRng){m.cd=MTYPES.mage.rate*rand(.85,1.15);m.lunge=.25;const k=tg===core||!tg?'c':tgK==='p'?'p':tgK==='w'?'w':tgK==='a'?'a':tgK==='b'?'b':'c';
+        shootBolt(m.x,1.2*m.s,m.z,k==='c'?core:tg,k,m.dmg,'e',0xc77dff)}
+      else if(atPlayer){m.cd=1.1;m.lunge=.25;hurtPlayer(m.dmg)}
       else if(atW){m.cd=1.1;m.lunge=.25;hurtWorker(atW,m.dmg)}
+      else if(atA){m.cd=1.1;m.lunge=.25;hurtAlly(atA,m.dmg)}
       else if(hitB&&hitB.type==='fire'){m.cd=1.1;m.lunge=.25;hitB.shake=.25;
         if(hitB.hp>0){hitB.hp-=m.dmg*.6;burst(hitB.x,1,hitB.z,0xff8a1f,8,4);if(hitB.hp<=0){hitB.hp=0;toast('🔥 焚き火が1つ消された… 雇える人数が減った',2.2)}}
         else destroyBuilding(hitB,false);}
@@ -1213,6 +1321,7 @@ function update(dt,t){
     if(m.bar.visible)m.bar.quaternion.copy(m.g.quaternion).invert().multiply(camera.quaternion);
   }
   monsters=monsters.filter(m=>!m.dead);
+  updateAllies(dt,t);updateBolts(dt);
   updateWorkers(dt,t);
   S.coreWarnT-=dt;S.canMsgT-=dt;
 
@@ -1335,6 +1444,8 @@ function updateCamera(dt){
 
 function updateUI(dt){
   updCostLabels();
+  if(S.fk){const sc=staffCost(),na=allies.length;$('bStaffL').textContent=`杖Lv${S.staffLv} 💎${sc}`;$('bAllyL').textContent=`魔物強化 💎${ALLY_UP}${na?'（'+na+'体）':''}`;
+    $('bStaff').classList.toggle('no',S.mst<sc);$('bAlly').classList.toggle('no',S.mst<ALLY_UP||!na)}
   if(S.tut)tutTick(dt);
   $('wood').textContent=S.wood;$('stone').textContent=S.stone;$('mst').textContent=S.mst;
   $('fuelT').textContent='火力 '+Math.ceil(core.hp)+'%';$('coref').classList.toggle('low',core.hp<30);
