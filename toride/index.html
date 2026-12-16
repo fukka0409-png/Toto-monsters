@@ -100,10 +100,14 @@ body.emb #quit{display:block}
 @keyframes sshine{0%{left:-60%}55%,100%{left:135%}}
 @keyframes stap{0%,100%{transform:translate(0,0) rotate(-18deg)}50%{transform:translate(-8px,-12px) rotate(-18deg)}}
 @keyframes sblink{0%,100%{opacity:1}50%{opacity:.45}}
-#how{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.6)}
-#how .hcard2{max-width:340px;margin:20px;padding:20px;border-radius:20px;background:rgba(18,22,34,.92)}
+#how,#news{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.6);z-index:5}
+#news .hcard2{max-height:calc(100% - 40px);overflow:auto}
+#news ul li{margin-bottom:8px;line-height:1.55;font-size:13px}
+#news h2{margin:0 0 6px;text-align:center;font-size:20px}
+#news button{display:block;margin:0 auto;font:inherit;font-weight:800;font-size:16px;color:#2a1405;border:0;border-radius:999px;padding:9px 46px;background:linear-gradient(180deg,#ffd27a,#ff9a3c);cursor:pointer}
+#how .hcard2,#news .hcard2{max-width:340px;margin:20px;padding:20px;border-radius:20px;background:rgba(18,22,34,.92)}
 #how h2{margin:0 0 8px;text-align:center;font-size:20px}
-#how ul{padding-left:4px;list-style:none;font-size:14px;line-height:1.75;margin:0 0 14px}
+#how ul,#news ul{padding-left:4px;list-style:none;font-size:14px;line-height:1.75;margin:0 0 14px}
 #how button{display:block;margin:0 auto;font:inherit;font-weight:800;font-size:15px;color:#2a1405;border:0;border-radius:999px;padding:9px 34px;background:linear-gradient(180deg,#ffd27a,#ff9a3c);cursor:pointer}
 /* 練習モード（2026-11-08） */
 #tut{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(112px + env(safe-area-inset-top));width:min(94vw,420px);z-index:6;padding:10px 12px 12px;border-radius:16px;background:rgba(14,18,30,.86);border:2px solid rgba(255,210,122,.75)}
@@ -189,6 +193,17 @@ body.tmin #tutD,body.tmin #tutN{display:none}
   <button class="back tback" type="button">🏠 もどる</button>
   <div style="display:none">
   </div>
+  <div id="news" style="display:none"><div class="pill hcard2">
+    <h2>🎉 バージョンアップ！</h2>
+    <div style="text-align:center;font-size:12px;opacity:.75;margin:-4px 0 10px">トトの森に新しい要素が追加されました</div>
+    <ul>
+      <li><b>🔴 召喚の魔法陣</b><br>焚き火の左にある赤い魔法陣の上で⚔️を押すと、💎魔物石3個で<b>仲間の魔物</b>がランダムに1体出てくる（Lv1から・最大20体）。仲間はほかの魔物をランダムに攻撃し、やられるまでずっと仲間（朝になっても消えない）</li>
+      <li><b>🐾 魔物強化</b>（💎10）<br>いまいる仲間の魔物が<b>全員Lv+1</b>。体力・攻撃力・速さが少しずつ上がる</li>
+      <li><b>🪄 杖強化</b>（💎10から、1レベルごとに+1個）<br>トトの攻撃力が少しずつ上がる<br>・<b>Lv6</b>から：⚔️で遠くの魔物に魔法を撃てる<br>・<b>Lv11</b>から：魔法が当たると<b>まわりにも範囲攻撃</b>。レベルが上がるほど範囲が広く、ダメージも大きくなる</li>
+      <li><b>👺 新しい魔物</b><br>・<b>ゴブリン</b>（2日目〜）：攻撃は弱いけど、足がとても速い<br>・<b>魔法使い</b>（3日目〜）：離れたところから魔法を撃ってくる</li>
+    </ul>
+    <button id="newsOk" type="button">OK</button>
+  </div></div>
   <div id="how"><div class="pill hcard2">
     <h2>遊び方</h2>
     <ul>
@@ -200,6 +215,10 @@ body.tmin #tutD,body.tmin #tutN{display:none}
       <li>🏹 砲台・💥 大砲は数が増えるほど材料が多く必要</li>
       <li>⬆️ 魔物石で装置を最大Lv7まで強化</li>
       <li>👥 魔物石で木こり・石掘り・兵隊・石拾いを雇える</li>
+      <li>🔴 焚き火の左の魔法陣で⚔️：魔物石3個で仲間の魔物を召喚</li>
+      <li>🐾 魔物強化（💎10）：仲間の魔物が全員Lv+1</li>
+      <li>🪄 杖強化：攻撃力アップ。Lv6で遠距離魔法・Lv11で範囲攻撃</li>
+      <li>👺 足の速いゴブリン・遠くから撃つ魔法使いにも注意</li>
       <li>🔥 焚き火は時間で弱まる。近くで⚔️を押して薪🪵をくべよう</li>
       <li>💀 火が消えるか、自分が倒れたらゲームオーバー</li>
     </ul>
@@ -1013,7 +1032,7 @@ function nearBuildings(x,z,cb){const i0=Math.round(x/2),j0=Math.round(z/2);for(l
 const MON_CAP=isMobile?45:70; // 同時に出る魔物の上限（重さ対策）
 const CYCLE=200,NIGHT_START=130; // 1日200秒（昼130秒・夜70秒）2026-11-07 昼を40秒長く
 /* ---------- 2026-12-16 追加（ふっかーだけ）：仲間になる魔物・魔物強化・杖強化・魔法の弾 ---------- */
-const FK=()=>{try{if(/^(localhost|127\.)/.test(location.hostname)&&/[?&]fk=1/.test(location.search))return true;const w=window.parent;return !!(w&&w!==window&&typeof w.trFukka==='function'&&w.trFukka())}catch(e){return false}};
+const FK=()=>true;   // 2026-12-16：みんなに公開（前はふっかーだけ）
 const ALLY_CAP=20,ALLY_UP=10,STAFF_RNG=10,SUMMON_COST=3;
 if(/^(localhost|127\.)/.test(location.hostname)&&/[?&]fk=1/.test(location.search))window.__dbg=c=>eval(c);   // テスト用（自分のパソコンで開いたときだけ）
 const staffCost=()=>10+(S.staffLv||0);
@@ -1184,6 +1203,10 @@ function startGame(){
   $('title').style.display='none';$('ov').style.display='none';resetWorld();toast('☀️ Day 1 — 夜までに備えよう');
 }
 $('start').onclick=showMode;
+/* 2026-12-16：バージョンアップのお知らせ（OKを押したら次から出ない） */
+{const NK='toride-news-20261216';let seen=false;try{seen=localStorage.getItem(NK)==='1'}catch(e){}
+ if(!seen)$('news').style.display='flex';
+ $('newsOk').onclick=()=>{$('news').style.display='none';try{localStorage.setItem(NK,'1')}catch(e){}}}
 /* 本番か練習をえらぶ（2026-11-08） */
 function showMode(){
   try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}
