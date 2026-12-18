@@ -197,7 +197,7 @@ body.tmin #tutD,body.tmin #tutN{display:none}
     <h2>🎉 バージョンアップ！</h2>
     <div style="text-align:center;font-size:12px;opacity:.75;margin:-4px 0 10px">トトの森に新しい要素が追加されました</div>
     <ul>
-      <li><b>🔴 召喚の魔法陣</b><br>焚き火の左にある赤い魔法陣の上で⚔️を押すと、💎魔物石3個で<b>仲間の魔物</b>がランダムに1体出てくる（魔法陣と同じレベル・最大20体）。仲間はほかの魔物をランダムに攻撃し、やられるまでずっと仲間（朝になっても消えない）</li>
+      <li><b>🔴 召喚の魔法陣</b><br>焚き火の上にある赤い魔法陣の上で⚔️を押すと、💎魔物石3個で<b>仲間の魔物</b>がランダムに1体出てくる（魔法陣と同じレベル・最大20体）。仲間はほかの魔物をランダムに攻撃し、やられるまでずっと仲間（朝になっても消えない）</li>
       <li><b>🔴 魔法陣強化</b>（💎10・13・16…と、レベルが上がるごとに3個ずつ増える）<br>魔法陣のレベルが上がる。<b>魔法陣のレベル＝召喚される魔物のレベル</b>（Lv1の魔法陣ならLv1の魔物）。レベルが高い魔物ほど体力・攻撃力・速さが高い</li>
       <li><b>🪄 杖強化</b>（💎10から、1レベルごとに+1個）<br>トトの攻撃力が少しずつ上がる<br>・<b>Lv6</b>から：⚔️で遠くの魔物に魔法を撃てる<br>・<b>Lv11</b>から：魔法が当たると<b>まわりにも範囲攻撃</b>。レベルが上がるほど範囲が広く、ダメージも大きくなる</li>
       <li><b>👺 新しい魔物</b><br>・<b>ゴブリン</b>（2日目〜）：攻撃は弱いけど、足がとても速い<br>・<b>魔法使い</b>（3日目〜）：離れたところから魔法を撃ってくる</li>
@@ -215,7 +215,7 @@ body.tmin #tutD,body.tmin #tutN{display:none}
       <li>🏹 砲台・💥 大砲は数が増えるほど材料が多く必要</li>
       <li>⬆️ 魔物石で装置を最大Lv7まで強化</li>
       <li>👥 魔物石で木こり・石掘り・兵隊・石拾いを雇える</li>
-      <li>🔴 焚き火の左の魔法陣で⚔️：魔物石3個で仲間の魔物を召喚</li>
+      <li>🔴 焚き火の上の魔法陣で⚔️：魔物石3個で仲間の魔物を召喚</li>
       <li>🔴 魔法陣強化（💎10→13→16…）：召喚される魔物のレベルが上がる</li>
       <li>🪄 杖強化：攻撃力アップ。Lv6で遠距離魔法・Lv11で範囲攻撃</li>
       <li>👺 足の速いゴブリン・遠くから撃つ魔法使いにも注意</li>
@@ -1113,21 +1113,21 @@ function updateBolts(dt){
     if(b.life<=0)scene.remove(b.m)}
   bolts=bolts.filter(b=>b.life>0)}
 /* 2026-12-16：焚き火の少し横の赤い魔法陣。近くで⚔️を押すと、魔物石3個でランダムな仲間の魔物を召喚（Lv1から） */
-const SUMMON_POS={x:-3.4,z:1.4},SUMMON_KINDS=[['imp',30],['runner',18],['goblin',20],['mage',18],['brute',14]];
+const SUMMON_POS={x:0,z:-3.6}   /* 2026-12-19：焚き火の左 → 上側（画面の上） */,SUMMON_KINDS=[['imp',30],['runner',18],['goblin',20],['mage',18],['brute',14]];
 let sumG=null;
 function makeSummonCircle(){
   if(sumG){scene.remove(sumG);sumG=null}
   if(!S.fk)return;
   const g=new THREE.Group(),red=0xff2a3a;
   const mat=new THREE.MeshBasicMaterial({color:red,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
-  const flat=m=>{m.rotation.x=-Math.PI/2;m.position.y=.07;g.add(m);return m};
+  const flat=m=>{m.rotation.x=-Math.PI/2;m.position.y=.12;m.renderOrder=5;g.add(m);return m};
   flat(new THREE.Mesh(new THREE.RingGeometry(1.15,1.28,48),mat));
   flat(new THREE.Mesh(new THREE.RingGeometry(.86,.92,48),mat));
   const star=new THREE.Group();flat(star);   // 五芒星
   for(let k=0;k<5;k++){const a1=k/5*6.283,a2=((k+2)%5)/5*6.283,x1=Math.cos(a1)*.86,y1=Math.sin(a1)*.86,x2=Math.cos(a2)*.86,y2=Math.sin(a2)*.86;
     const L=Math.hypot(x2-x1,y2-y1),bar=new THREE.Mesh(new THREE.PlaneGeometry(L,.05),mat);bar.position.set((x1+x2)/2,(y1+y2)/2,0);bar.rotation.z=Math.atan2(y2-y1,x2-x1);star.add(bar)}
   for(let k=0;k<8;k++){const a=k/8*6.283,d=new THREE.Mesh(new THREE.CircleGeometry(.07,6),mat);d.position.set(Math.cos(a)*1.03,Math.sin(a)*1.03,0);star.add(d)}
-  const glowD=flat(new THREE.Mesh(new THREE.CircleGeometry(1.3,40),new THREE.MeshBasicMaterial({color:0x5a0010,transparent:true,opacity:.45,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})));glowD.position.y=.05;
+  const glowD=flat(new THREE.Mesh(new THREE.CircleGeometry(1.3,40),new THREE.MeshBasicMaterial({color:0x5a0010,transparent:true,opacity:.45,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})));glowD.position.y=.1;glowD.renderOrder=4;
   const light=new THREE.PointLight(red,1.2,7);light.position.y=.8;g.add(light);
   g.position.set(SUMMON_POS.x,0,SUMMON_POS.z);scene.add(g);
   sumG=g;g.userData={star,light,pulse:0};
